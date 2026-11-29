@@ -74,7 +74,9 @@ Problems already hit during the build, with the cause and the fix.
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `chain-history` returns `not_configured` | The `ETHERSCAN_API_KEY` function secret is not set | `npx supabase secrets set ETHERSCAN_API_KEY=...`, then redeploy |
-| `history_unavailable` | Etherscan refused or failed: wrong key, the free plan not covering Sepolia, or a rate limit | Check the key and your Etherscan plan. The function logs the Etherscan message (never the key) in the Supabase function logs |
+| `history_unavailable` with `detail` mentioning a rate limit | More than 3 Etherscan requests per second on the free plan | The client already spaces requests and retries. If it still appears, several people are loading at once: wait a few seconds, or upgrade the Etherscan plan |
+| `history_unavailable` | Etherscan refused or failed: wrong key, the free plan not covering Sepolia, or a rate limit | Check the key and your Etherscan plan. The response includes a `detail` field with Etherscan's own message (never the key), and the Supabase function logs have the same line |
+| `view=wallet` works but a very active wallet misses old activity | Each log query reads at most 5,000 events per contract | Open the wallet on Etherscan for the full list |
 | Pool card shows fee, liquidity and tick but no volume or swaps | The history service is not set up or unavailable | See the two rows above |
 | Swaps are labelled the wrong way round (bought instead of sold) | The direction comes from the price move, which assumes currency0 is ETH and currency1 is PRM | Check the pool order in `CONTRACTS.md`. If it differs, flip the comparison in `buildPoolActivity` |
 | A swap you made is missing | Etherscan indexing lags a little, and results are cached for 30 seconds | Wait a minute and refresh the card |

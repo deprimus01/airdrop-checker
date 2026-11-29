@@ -1,4 +1,4 @@
-import { AbiCoder, formatUnits, id, isAddress } from "npm:ethers@6";
+import { AbiCoder, formatUnits, id, isAddress, zeroPadValue } from "npm:ethers@6";
 import { corsHeaders } from "./cors.ts";
 import {
   BADGE,
@@ -170,26 +170,31 @@ function downsample<T>(items: T[], max = MAX_HISTORY_POINTS): T[] {
   return out;
 }
 
-// All events of this pool come from one query on the pool ID (an indexed
-// topic), so no topic operator is needed. Swap and Initialize events are
-// picked out afterwards.
-async function fetchPoolLogs(call: EtherscanCall): Promise<RawLog[]> {
+// Event logs from Etherscan, page by page (oldest first), up to MAX_LOG_PAGES
+// pages of 1,000. Every query here filters on one indexed topic only, so no
+// topic operator parameter is needed.
+async function fetchLogs(call: EtherscanCall, params: Record<string, string>): Promise<RawLog[]> {
   const logs: RawLog[] = [];
   for (let page = 1; page <= MAX_LOG_PAGES; page++) {
     const result = await call({
       module: "logs",
       action: "getLogs",
-      address: POOL_MANAGER,
-      topic1: POOL_ID,
       fromBlock: "0",
       toBlock: "latest",
       page: String(page),
       offset: "1000",
+      ...params,
     });
     logs.push(...(result as unknown as RawLog[]));
     if (result.length < 1000) break;
   }
   return logs;
+}
+
+// All events of this pool come from one query on the pool ID (an indexed
+// topic). Swap and Initialize events are picked out afterwards.
+function fetchPoolLogs(call: EtherscanCall): Promise<RawLog[]> {
+  return fetchLogs(call, { address: POOL_MANAGER, topic1: POOL_ID });
 }
 
 // ---------------------------------------------------------------------------
@@ -276,22 +281,79 @@ export function classifyNft(tx: NftTx, wallet: string): ActivityItem {
   };
 }
 
+export const TRANSFER_TOPIC = id("Transfer(address,address,uint256)").toLowerCase();
+
+// "0x000...abc" (a 32-byte topic) to a lowercase address
+const topicToAddress = (topic: string) => `0x${topic.slice(26)}`.toLowerCase();
+
+// Every Transfer of one token contract that involves the wallet. The account
+// endpoints of Etherscan are not used (they failed on the free plan); the same
+// event-log query that serves the pool view is, once for transfers to the
+// wallet (topic2) and once for transfers from it (topic1).
+async function fetchTransfers(
+  call: EtherscanCall,
+  contract: string,
+  wallet: string,
+): Promise<RawLog[]> {
+  const padded = zeroPadValue(wallet, 32);
+  const incoming = await fetchLogs(call, { address: contract, topic2: padded });
+  const outgoing = await fetchLogs(call, { address: contract, topic1: padded });
+
+  // A transfer to yourself appears in both lists: keep one copy of each event
+  const seen = new Set<string>();
+  return [...incoming, ...outgoing].filter((log) => {
+    if (log.topics[0]?.toLowerCase() !== TRANSFER_TOPIC) return false;
+    const key = `${log.transactionHash}-${log.logIndex}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export async function loadWalletActivity(
   call: EtherscanCall,
   wallet: string,
   airdrops: string[],
 ): Promise<ActivityItem[]> {
-  const base = { module: "account", address: wallet, page: "1", offset: "50", sort: "desc" };
-
   // One request after another: the free plan has a low requests-per-second limit
-  const prm = await call({ ...base, action: "tokentx", contractaddress: PRM });
-  const nft = await call({ ...base, action: "tokennfttx", contractaddress: NFT });
-  const badge = await call({ ...base, action: "tokennfttx", contractaddress: BADGE });
+  const prm = await fetchTransfers(call, PRM, wallet);
+  const nft = await fetchTransfers(call, NFT, wallet);
+  const badge = await fetchTransfers(call, BADGE, wallet);
 
   const items = [
-    ...(prm as unknown as TokenTx[]).map((tx) => classifyPrm(tx, wallet, airdrops)),
-    ...(nft as unknown as NftTx[]).map((tx) => classifyNft(tx, wallet)),
-    ...(badge as unknown as NftTx[]).map((tx) => classifyNft(tx, wallet)),
+    ...prm.map((log) =>
+      classifyPrm(
+        {
+          hash: log.transactionHash,
+          timeStamp: String(hexToNumber(log.timeStamp)),
+          from: topicToAddress(log.topics[1]),
+          to: topicToAddress(log.topics[2]),
+          value: BigInt(log.data).toString(),
+          tokenDecimal: "18",
+        },
+        wallet,
+        airdrops,
+      ),
+    ),
+    ...[
+      [nft, NFT],
+      [badge, BADGE],
+    ].flatMap(([logs, contract]) =>
+      (logs as RawLog[]).map((log) =>
+        classifyNft(
+          {
+            hash: log.transactionHash,
+            timeStamp: String(hexToNumber(log.timeStamp)),
+            from: topicToAddress(log.topics[1]),
+            to: topicToAddress(log.topics[2]),
+            // ERC-721 transfers carry the token id as a third indexed topic
+            tokenID: BigInt(log.topics[3] ?? "0x0").toString(),
+            contractAddress: contract as string,
+          },
+          wallet,
+        ),
+      ),
+    ),
   ];
   return items.sort((a, b) => b.t - a.t).slice(0, WALLET_ITEMS);
 }
@@ -360,8 +422,14 @@ export async function handleChainHistory(req: Request, deps: HistoryDeps): Promi
   } catch (err) {
     console.error("chain-history failed:", err instanceof Error ? err.message : err);
     if (err instanceof EtherscanError) {
+      // Etherscan's own message (for example a rate limit) helps to diagnose
+      // the problem. EtherscanError messages never contain the request URL or key.
       return json(
-        { error: "history_unavailable", message: "History is unavailable right now." },
+        {
+          error: "history_unavailable",
+          message: "History is unavailable right now.",
+          detail: err.message,
+        },
         502,
       );
     }

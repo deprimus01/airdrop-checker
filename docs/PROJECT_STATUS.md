@@ -56,9 +56,10 @@ Rehearsal on 28 Nov 2026 (test data, 2 registrations): a temporary `Rehearsal` r
 - **Dashboard** (`DashboardCard`): balances, launch and round airdrop status, registration, NFT and badge. Tested by the owner.
 - **Swap link** (`PriceCard`): a button that opens the Uniswap app on Sepolia with ETH to PRM preselected. The URL parameters come from Uniswap's custom linking docs; the chain name `sepolia` is not confirmed there.
 - **Pool stats** (`PoolStatsCard`): fee, active liquidity and tick read straight from StateView, plus 24 hour and all-time volume, swap counts, a price sparkline and the latest swaps. Volume, sparkline and swaps need the history service.
-- **Wallet history** (`HistoryCard`): recent PRM transfers (classified as airdrop claim, swap, received or sent) and NFT and badge mints.
+- **Wallet history** (`HistoryCard`): recent PRM transfers (classified as airdrop claim, swap, received or sent) and NFT and badge mints, read from Transfer event logs.
 - **History service** (`chain-history` Edge Function): reads the Etherscan V2 API (Sepolia is on its chain list). The Etherscan key is a Supabase function secret, never in the browser. 12 Deno tests cover the swap decoding, classification, caching and error handling.
-- Etherscan facts checked in its docs: one endpoint (`api.etherscan.io/v2/api` with `chainid`), Sepolia listed, `getLogs` takes `topic1`, `page` and `offset`. Not confirmed: that the free plan includes Sepolia (the function reports an error instead of breaking if it does not).
+- First real test (28 Nov 2026): the pool view worked on the free plan (the swap count and volumes matched the pool). The first wallet view, built on the account endpoints, returned `history_unavailable`, so it was rebuilt on event logs. The next failure was Etherscan's free-plan limit of 3 requests per second (the wallet view makes 6), fixed by pacing the requests.
+- Etherscan facts checked in its docs: one endpoint (`api.etherscan.io/v2/api` with `chainid`), Sepolia listed, `getLogs` takes `topic1`, `page` and `offset`. The free plan does serve Sepolia event logs (confirmed by the pool view).
 - Not built: a native swap inside the app (needs Universal Router, Permit2 and a quoter), and price history from before the first swap.
 
 ### Phase 5 test checklist (not run yet)

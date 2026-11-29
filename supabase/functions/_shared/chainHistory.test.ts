@@ -9,6 +9,7 @@ import {
   handleChainHistory,
   INITIALIZE_TOPIC,
   SWAP_TOPIC,
+  TRANSFER_TOPIC,
   type HistoryDeps,
 } from "./chainHistory.ts";
 import { BADGE, LAUNCH_AIRDROP, NFT, POOL_ID, POOL_MANAGER, PRM, ZERO_ADDRESS } from "./chain.ts";
@@ -138,15 +139,35 @@ Deno.test("wallet activity is classified by who sent what", () => {
   assert.equal(classifyNft(nft(ZERO_ADDRESS, wallet, NFT), wallet).tokenId, "7");
 });
 
-// A fake Etherscan that answers by action and records the calls
-function fakeEtherscan(answers: Record<string, unknown[]>) {
+// A fake Etherscan that answers getLogs by contract and by which topic is set
+// (topic2 = transfers to the wallet, topic1 = transfers from it) and records calls
+function fakeEtherscan(answers: Record<string, { in?: unknown[]; out?: unknown[] }>) {
   const calls: Record<string, string>[] = [];
   const call: EtherscanCall = async (params) => {
     calls.push(params);
-    return (answers[params.action + ":" + (params.contractaddress ?? "")] ??
-      answers[params.action] ?? []) as never;
+    const entry = answers[params.address];
+    if (!entry) return [] as never;
+    return ((params.topic2 ? entry.in : entry.out) ?? []) as never;
   };
   return { call, calls };
+}
+
+// A Transfer log: ERC-20 carries the value in data, ERC-721 the token id as topic3
+function transferLog(
+  from: string,
+  to: string,
+  opts: { value?: bigint; tokenId?: bigint; at: number; hash: string; index?: string },
+) {
+  const topics = [TRANSFER_TOPIC, zeroPadValue(from, 32), zeroPadValue(to, 32)];
+  if (opts.tokenId !== undefined) topics.push(zeroPadValue(toBeHex(opts.tokenId), 32));
+  return {
+    topics,
+    data: opts.value !== undefined ? coder.encode(["uint256"], [opts.value]) : "0x",
+    blockNumber: "0x1",
+    logIndex: opts.index ?? "0x0",
+    timeStamp: toBeHex(opts.at),
+    transactionHash: opts.hash,
+  };
 }
 
 function deps(call: EtherscanCall | null, overrides: Partial<HistoryDeps> = {}): HistoryDeps {
@@ -164,32 +185,48 @@ const get = (query: string, method = "GET") =>
 Deno.test("handler: wallet view merges PRM, NFT and badge activity, newest first", async () => {
   clearCache();
   const { call, calls } = fakeEtherscan({
-    ["tokentx:" + PRM]: [
-      { hash: "0x1", timeStamp: "1000", from: LAUNCH_AIRDROP, to: wallet, value: "250000000000000000000", tokenDecimal: "18" },
-    ],
-    ["tokennfttx:" + NFT]: [
-      { hash: "0x2", timeStamp: "3000", from: ZERO_ADDRESS, to: wallet, tokenID: "4", contractAddress: NFT },
-    ],
-    ["tokennfttx:" + BADGE]: [
-      { hash: "0x3", timeStamp: "2000", from: ZERO_ADDRESS, to: wallet, tokenID: "9", contractAddress: BADGE },
-    ],
+    [PRM]: {
+      in: [transferLog(LAUNCH_AIRDROP, wallet, { value: 250n * E18, at: 1000, hash: "0x1" })],
+      out: [transferLog(wallet, POOL_MANAGER, { value: 10n * E18, at: 500, hash: "0x0" })],
+    },
+    [NFT]: { in: [transferLog(ZERO_ADDRESS, wallet, { tokenId: 4n, at: 3000, hash: "0x2" })] },
+    [BADGE]: { in: [transferLog(ZERO_ADDRESS, wallet, { tokenId: 9n, at: 2000, hash: "0x3" })] },
   });
   const res = await handleChainHistory(get(`view=wallet&address=${wallet}`), deps(call));
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.deepEqual(body.items.map((i: { kind: string }) => i.kind), ["nft_mint", "badge_mint", "airdrop"]);
-  // The wallet is sent to Etherscan in lowercase, one request at a time per contract
-  assert.equal(calls.length, 3);
-  assert.ok(calls.every((c) => c.address === wallet));
+  assert.deepEqual(
+    body.items.map((i: { kind: string }) => i.kind),
+    ["nft_mint", "badge_mint", "airdrop", "swap_sell"],
+  );
+  assert.equal(body.items[0].tokenId, "4");
+  assert.equal(body.items[1].tokenId, "9");
+  assert.equal(body.items[2].amount, "250.0");
+  // Two queries per contract (to and from the wallet), one request at a time,
+  // each filtered on a single indexed topic
+  assert.equal(calls.length, 6);
+  const padded = zeroPadValue(wallet, 32);
+  assert.ok(calls.every((c) => c.module === "logs" && c.action === "getLogs"));
+  assert.ok(calls.every((c) => (c.topic1 === padded) !== (c.topic2 === padded)));
+  assert.ok(calls.every((c) => c.topic0 === undefined));
+});
+
+Deno.test("handler: a transfer to yourself is listed once, and other events are ignored", async () => {
+  clearCache();
+  const self = transferLog(wallet, wallet, { value: E18, at: 1000, hash: "0xself", index: "0x5" });
+  const approval = { ...transferLog(wallet, other, { value: E18, at: 900, hash: "0xappr" }), topics: [id("Approval(address,address,uint256)"), zeroPadValue(wallet, 32), zeroPadValue(other, 32)] };
+  const { call } = fakeEtherscan({ [PRM]: { in: [self], out: [self, approval] } });
+  const res = await handleChainHistory(get(`view=wallet&address=${wallet}`), deps(call));
+  const body = await res.json();
+  assert.equal(body.items.length, 1);
+  assert.equal(body.items[0].hash, "0xself");
 });
 
 Deno.test("handler: live round airdrops count as airdrop claims", async () => {
   clearCache();
   const round = Wallet.createRandom().address.toLowerCase();
   const { call } = fakeEtherscan({
-    ["tokentx:" + PRM]: [
-      { hash: "0x1", timeStamp: "1000", from: round, to: wallet, value: "5000000000000000000000", tokenDecimal: "18" },
-    ],
+    [PRM]: { in: [transferLog(round, wallet, { value: 5000n * E18, at: 1000, hash: "0x1" })] },
   });
   const res = await handleChainHistory(
     get(`view=wallet&address=${wallet}`),
@@ -201,7 +238,9 @@ Deno.test("handler: live round airdrops count as airdrop claims", async () => {
 Deno.test("handler: pool view queries only the pool's events, not a topic operator", async () => {
   clearCache();
   const { call, calls } = fakeEtherscan({
-    getLogs: [initLog(sqrtFor(1_000_000n), 1), swapLog(E18, -E18, sqrtFor(810_000n), 2, 60, "0xs")],
+    [POOL_MANAGER]: {
+      out: [initLog(sqrtFor(1_000_000n), 1), swapLog(E18, -E18, sqrtFor(810_000n), 2, 60, "0xs")],
+    },
   });
   const res = await handleChainHistory(get("view=pool"), deps(call));
   assert.equal(res.status, 200);
@@ -224,22 +263,28 @@ Deno.test("handler: bad requests, missing key and Etherscan failures", async () 
 
   clearCache();
   const failing: EtherscanCall = async () => {
-    throw new EtherscanError("secret detail");
+    throw new EtherscanError("Max rate limit reached");
   };
   const res = await handleChainHistory(get("view=pool"), deps(failing));
   assert.equal(res.status, 502);
-  assert.ok(!JSON.stringify(await res.json()).includes("secret detail"));
+  const failure = await res.json();
+  assert.equal(failure.error, "history_unavailable");
+  // Etherscan's own message is passed on to help diagnose the problem
+  assert.equal(failure.detail, "Max rate limit reached");
 
   clearCache();
+  // Any other failure stays generic: its message is never shown
   const broken: EtherscanCall = async () => {
     throw new Error("boom");
   };
-  assert.equal((await handleChainHistory(get("view=pool"), deps(broken))).status, 500);
+  const broke = await handleChainHistory(get("view=pool"), deps(broken));
+  assert.equal(broke.status, 500);
+  assert.ok(!JSON.stringify(await broke.json()).includes("boom"));
 });
 
 Deno.test("handler: a repeat request inside 30 seconds is answered from the cache", async () => {
   clearCache();
-  const { call, calls } = fakeEtherscan({ getLogs: [] });
+  const { call, calls } = fakeEtherscan({ [POOL_MANAGER]: { out: [] } });
   let now = NOW * 1000;
   const d = deps(call, { now: () => now });
   await handleChainHistory(get("view=pool"), d);
@@ -260,22 +305,64 @@ Deno.test("etherscan client: sends chainid and key, maps results and errors", as
       return { ok, status: ok ? 200 : 500, json: async () => body } as Response;
     }) as unknown as typeof fetch;
 
-  const ok = createEtherscan("KEY123", respond({ status: "1", message: "OK", result: [{ a: "1" }] }));
+  const fast = { minGapMs: 0 };
+  const ok = createEtherscan("KEY123", respond({ status: "1", message: "OK", result: [{ a: "1" }] }), fast);
   assert.deepEqual(await ok({ module: "logs" }), [{ a: "1" }]);
   assert.equal(seen[0].searchParams.get("chainid"), "11155111");
   assert.equal(seen[0].searchParams.get("apikey"), "KEY123");
 
-  const none = createEtherscan("KEY123", respond({ status: "0", message: "No records found", result: [] }));
+  const none = createEtherscan("KEY123", respond({ status: "0", message: "No records found", result: [] }), fast);
   assert.deepEqual(await none({}), []);
 
   const plan = createEtherscan(
     "KEY123",
     respond({ status: "0", message: "NOTOK", result: "Free API access is not supported for this chain" }),
+    fast,
   );
   await assert.rejects(() => plan({}), (e: Error) => e instanceof EtherscanError && !e.message.includes("KEY123"));
 
-  const down = createEtherscan("KEY123", respond({}, false));
+  const down = createEtherscan("KEY123", respond({}, false), fast);
   await assert.rejects(() => down({}), (e: Error) => !e.message.includes("KEY123"));
+});
+
+Deno.test("etherscan client: requests are spaced out under the 3 per second limit", async () => {
+  const sleeps: number[] = [];
+  const clock = { t: 10_000 };
+  const okBody = { status: "1", message: "OK", result: [] };
+  const fetchFn = (async () => ({ ok: true, status: 200, json: async () => okBody })) as unknown as typeof fetch;
+  const call = createEtherscan("KEY", fetchFn, {
+    minGapMs: 400,
+    pacing: { next: 0 },
+    now: () => clock.t,
+    sleep: async (ms) => {
+      sleeps.push(ms);
+      clock.t += ms; // time passes while we wait
+    },
+  });
+
+  // Six requests back to back, like the wallet view makes
+  for (let i = 0; i < 6; i++) await call({});
+  assert.deepEqual(sleeps, [400, 400, 400, 400, 400]); // the first needs no wait
+});
+
+Deno.test("etherscan client: a rate-limit answer is retried, then given up on", async () => {
+  const sleeps: number[] = [];
+  const limited = { status: "0", message: "NOTOK", result: "Max calls per sec rate limit reached (3/sec)" };
+  const okBody = { status: "1", message: "OK", result: [{ a: "1" }] };
+  const sequence = (bodies: unknown[]) => {
+    let i = 0;
+    return (async () => ({ ok: true, status: 200, json: async () => bodies[Math.min(i++, bodies.length - 1)] })) as unknown as typeof fetch;
+  };
+  const opts = { minGapMs: 0, retryWaitMs: 1100, pacing: { next: 0 }, sleep: async (ms: number) => { sleeps.push(ms); } };
+
+  const recovers = createEtherscan("KEY", sequence([limited, okBody]), opts);
+  assert.deepEqual(await recovers({}), [{ a: "1" }]);
+  assert.deepEqual(sleeps, [1100]);
+
+  sleeps.length = 0;
+  const stuck = createEtherscan("KEY", sequence([limited]), opts);
+  await assert.rejects(() => stuck({}), (e: Error) => e instanceof EtherscanError && /rate limit/i.test(e.message));
+  assert.deepEqual(sleeps, [1100, 1100]); // two retries, then it gives up
 });
 
 Deno.test("constants match src/constants.js", () => {

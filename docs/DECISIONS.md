@@ -74,7 +74,7 @@ A `MerkleAirdrop` stores its token address as an immutable, and its only recover
 
 ## 23. History and pool activity come from Etherscan through an Edge Function
 
-Public RPCs limit log queries, so wallet history and swap history use the Etherscan V2 API. The browser never calls Etherscan: the `chain-history` Edge Function does, with the API key stored as a Supabase function secret (decision 13 and the no-secrets rule). Responses are cached for 30 seconds to save requests. If the key is missing or Etherscan refuses (for example a plan limit), the cards show "unavailable" and the rest of the app is unaffected.
+Public RPCs limit log queries, so wallet history and swap history use the Etherscan V2 API. The browser never calls Etherscan: the `chain-history` Edge Function does, with the API key stored as a Supabase function secret (decision 13 and the no-secrets rule). Responses are cached for 30 seconds to save requests. If the key is missing or Etherscan refuses (for example a plan limit), the cards show "unavailable" and the rest of the app is unaffected. Wallet history uses the same event-log query as the pool view (Transfer events of PRM, the NFT and the badge, filtered on the wallet as an indexed topic). The first version used Etherscan's account token-transfer endpoints, which failed on the free plan for Sepolia in the first real test (28 Nov 2026), while the log query worked. The free plan also allows only 3 requests per second, and the wallet view needs 6, so the Etherscan client spaces requests 0.4 seconds apart and retries a rate-limit answer twice. A wallet history takes a few seconds to load for that reason.
 
 ## 24. Swap direction is read from the price move
 
