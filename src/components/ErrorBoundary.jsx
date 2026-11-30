@@ -21,7 +21,7 @@ export default class ErrorBoundary extends Component {
     if (!this.state.error) return this.props.children;
 
     return (
-      <div className="app">
+      <div className="container">
         <div className="card">
           <div className="row">
             <span className="label nft-title">

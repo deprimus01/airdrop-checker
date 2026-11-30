@@ -16,3 +16,19 @@ export function formatAmount(value, significant = 4) {
     maximumSignificantDigits: significant,
   });
 }
+
+// "Today", "Yesterday" or a short date, for grouping activity by day
+export function dayLabel(unixSeconds, nowMs = Date.now()) {
+  const day = (ms) => {
+    const d = new Date(ms);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  };
+  const diff = Math.round((day(nowMs) - day(unixSeconds * 1000)) / 86400000);
+  if (diff <= 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return new Date(unixSeconds * 1000).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: diff > 300 ? "numeric" : undefined,
+  });
+}

@@ -145,6 +145,7 @@ The round close tools (`npm run round:export`) read `SUPABASE_URL` and `SUPABASE
 | `npm run merkle:nft`                        | Build the NFT allowlist Merkle root and proofs                |
 | `npm run test:functions`                    | Run the Edge Function tests (uses Deno)                       |
 | `npm run test:scripts`                      | Run the round Merkle tree and formatting tests                |
+| `npm run test:render`                       | Draw every page in every wallet state and check nothing throws |
 | `npm run round:export -- --round 1`         | Round close: build the tree (dry run; add `--write` to store proofs). Needs `.env.admin` |
 | `npm run round:check -- <address> [root]`   | Check a deployed MerkleAirdrop before funding it               |
 | `node scripts/makeMetadata.js <IMAGES_CID>` | Generate the NFT and badge metadata JSON files                |
@@ -209,27 +210,41 @@ scripts/
 ├── lib/                        Round tree builder and its tests
 └── makeMetadata.js             Generates NFT and badge metadata JSON files
 src/
-├── App.jsx                     Wallet, network, eligibility, claim and section layout
-├── main.jsx                    Entry point
-├── index.css                   Global styles
+├── App.jsx                     Wallet, network and claim state; picks the page from the route
+├── main.jsx                    Entry point (fonts, styles, error boundary)
+├── index.css                   Design system: tokens, layout, components
 ├── constants.js                Sepolia config, contract addresses, pool ID, IPFS gateway
 ├── allowlist.json              Airdrop addresses and amounts
 ├── merkle.json                 Generated: airdrop root and per-address proofs
 ├── nftAllowlist.json           Optional: NFT allowlist (falls back to allowlist.json)
 ├── nftMerkle.json              Generated: NFT root and per-address proofs
+├── hooks/
+│   ├── useRoute.js             Hash routing (#/home, #/claim, #/collect, #/trade, #/activity)
+│   ├── usePoolPrice.js         Live PRM price, refreshed every 20 seconds
+│   └── usePoolStats.js         Pool numbers from the chain plus swap activity
+├── pages/
+│   ├── HomePage.jsx            Landing before connecting, balance and status after
+│   ├── ClaimPage.jsx           Launch airdrop, round airdrops, registration
+│   ├── CollectPage.jsx         Genesis NFT and claimer badge
+│   ├── TradePage.jsx           Price, chart, pool stats, swaps, add token
+│   └── ActivityPage.jsx        Wallet activity
 ├── components/
-│   ├── EligibilityCard.jsx     Checking / eligible / not eligible states
-│   ├── ClaimSection.jsx        Claim button, loading and claimed states
-│   ├── PriceCard.jsx           Live PRM price from the Uniswap v4 pool
+│   ├── Layout.jsx              Top bar and navigation (desktop), bottom tab bar (phone), wallet menu
+│   ├── ui.jsx                  Card, PageHeader, Pill, Stat, EmptyState, Skeleton, RequireWallet
+│   ├── HomeOverview.jsx        Balance hero and status list
+│   ├── PriceTeaser.jsx         Compact live price
+│   ├── LaunchClaimCard.jsx     Launch airdrop: eligibility and claim
+│   ├── RoundClaimCard.jsx      Claim cards for live registration rounds
+│   ├── RegistrationCard.jsx    Airdrop registration window, count and register button
 │   ├── NftSection.jsx          NFT mint button, supply and minted artwork
 │   ├── BadgeSection.jsx        Badge mint button and minted badge
-│   ├── RegistrationCard.jsx    Airdrop registration window, count and register button
-│   ├── RoundClaimCard.jsx      Claim cards for live registration rounds
-│   ├── AddTokenButton.jsx      Add PRM to the wallet (wallet_watchAsset) with the logo
-│   ├── DashboardCard.jsx       Wallet summary: balances, claims, registration, NFT, badge
-│   ├── PoolStatsCard.jsx       Pool fee, liquidity, volume, price sparkline, latest swaps
-│   ├── HistoryCard.jsx         Recent PRM, NFT and badge activity of the wallet
-│   └── CopyAddress.jsx         Click-to-copy wallet address
+│   ├── PriceHero.jsx           Trade page: price, change, chart, swap button
+│   ├── PriceChart.jsx          SVG area chart with hover and touch tooltip
+│   ├── PoolStats.jsx           Fee, liquidity, volume and swap counts
+│   ├── RecentSwaps.jsx         Latest swaps of the pool
+│   ├── HistoryCard.jsx         PRM, NFT and badge activity grouped by day
+│   ├── AddTokenButton.jsx      Add PRM to the wallet, with a manual fallback
+│   └── ErrorBoundary.jsx       Shows an error message instead of a blank page
 └── utils/
     ├── allowlist.js            Normalizes addresses into a lookup table
     ├── checkEligibility.js     Returns { eligible, amount } for an address

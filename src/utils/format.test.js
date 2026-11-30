@@ -18,3 +18,13 @@ test("formatAmount keeps four significant digits", () => {
   assert.equal(formatAmount("0.0012345678", 4), Number("0.001235").toLocaleString(undefined, { maximumSignificantDigits: 4 }));
   assert.equal(formatAmount("5000.0"), Number("5000").toLocaleString(undefined, { maximumSignificantDigits: 4 }));
 });
+
+test("dayLabel groups by calendar day", async () => {
+  const { dayLabel } = await import("./format.js");
+  const now = new Date(2026, 10, 30, 15, 0).getTime(); // 30 Nov 2026, local time
+  const at = (d, h) => new Date(2026, 10, d, h).getTime() / 1000;
+  assert.equal(dayLabel(at(30, 9), now), "Today");
+  assert.equal(dayLabel(at(29, 23), now), "Yesterday");
+  assert.notEqual(dayLabel(at(20, 9), now), "Today");
+  assert.notEqual(dayLabel(at(20, 9), now), "Yesterday");
+});

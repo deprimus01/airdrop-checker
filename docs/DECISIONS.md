@@ -79,3 +79,12 @@ Public RPCs limit log queries, so wallet history and swap history use the Ethers
 ## 24. Swap direction is read from the price move
 
 For the pool's swap history, buy or sell is decided by whether a swap lowered or raised the pool price relative to the previous swap (starting from the pool's Initialize event), not from the signs of the event amounts. The sign convention of v4 swap amounts is easy to get backwards, while the price move follows directly from the pool maths. Amounts shown are magnitudes. Pool events are fetched by pool ID alone (an indexed topic) and filtered in the function, which avoids Etherscan's topic operator parameters.
+
+## 25. Multi-page layout with hash routing
+
+The single long page was replaced by five pages (Home, Claim, Collect, Trade, Activity) behind a top navigation on desktop and a bottom tab bar on phones. Routing uses the URL hash (`#/claim`) with a small hook instead of a router library, so it needs no new dependency and no Vercel rewrite rules, and links can be shared. Content was moved, not changed: wallet, claim, mint, registration and history logic are as before. Card content can still be moved between pages later without touching that logic.
+
+## 26. Design system
+
+One stylesheet (`src/index.css`) with CSS variables for colour, radius and fonts. PRM green is the main accent (primary buttons, positive states, the chart), indigo is the second accent (secondary actions, links, informational states), amber means warning and red means error. Typography: Space Grotesk for headings and big numbers, Inter for text, JetBrains Mono for addresses, all self-hosted so no third-party font request is made. The PRM logo is the brand mark in the header, the favicon and the balance card. The price chart is a hand-written SVG component (no chart library), so it adds no dependency.
+

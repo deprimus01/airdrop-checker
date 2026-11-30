@@ -44,7 +44,6 @@ Problems already hit during the build, with the cause and the fix.
 |---------|-------|-----|
 | Vite error: failed to resolve import "ethers" | Dependencies not installed | `npm install` |
 | NFT card: "Could not read the NFT contract" with the supply showing | Log queries over a wide block range were rejected by the public RPC | Fixed: the app uses `ownerOf` |
-| Price card does not appear | `<PriceCard />` was only in the "no wallet" return | It must be in the main return |
 | Lint warnings `set-state-in-effect` | Data-loading effects call an async function that sets state | Known and harmless (6 warnings, 0 errors) |
 
 ## Supabase
@@ -82,4 +81,13 @@ Problems already hit during the build, with the cause and the fix.
 | A swap you made is missing | Etherscan indexing lags a little, and results are cached for 30 seconds | Wait a minute and refresh the card |
 | Wallet history misses ETH-only or approval transactions | It lists PRM transfers and NFT and badge transfers only | By design. Open the wallet on Etherscan for everything |
 | Swap on Uniswap opens the wrong network or no pair | The `chain=sepolia` value in `UNISWAP_SWAP_URL` is not confirmed by Uniswap's docs | Check the URL Uniswap shows after loading, and fix the `chain` value in `src/constants.js` |
+
+## Pages and layout
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| A page shows "Something went wrong" with a message | A script error while drawing. The error boundary shows it instead of a blank page | Send the message shown. Reload first, it often clears a stale cache |
+| A link like `#/claim` opens the home page | The route name is not one of home, claim, collect, trade, activity | Use one of those five names |
+| Page is blank with a dark background and no message | The error happened before the app could draw | A "Startup error: ..." line should show. If not, check the browser console |
+| `npm run test:render` fails | A page threw while drawing, or key text is missing for a wallet state | The message names the page and state |
 

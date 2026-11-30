@@ -16,7 +16,9 @@ Frontend stack: React 19, Vite, ethers v6, lucide-react. Dark theme, plain CSS i
 
 ## Frontend layout
 
-`src/App.jsx` owns the wallet state (account, chain id, connect, switch account, disconnect, network switch) and the claim flow. It renders the cards in this order: price card, registration card, then (when connected) wallet and network, eligibility, claim, NFT, badge.
+`src/App.jsx` owns the wallet state (account, chain id, connect, switch account, disconnect, network switch) and the launch claim flow. It reads the route from the URL hash and renders one of five pages inside `Layout`: Home (`#/home`), Claim (`#/claim`), Collect (`#/collect`), Trade (`#/trade`) and Activity (`#/activity`). Hash links need no server rewrite rules, so they work on Vercel as they are. Pages that need a wallet are wrapped in `RequireWallet`, which shows the one next step (install, connect or switch network). The Trade page is public.
+
+`Layout` is the top bar with navigation on desktop (900 px and wider) and a bottom tab bar on phones. All styling lives in `src/index.css`: design tokens first (colours, radii, fonts), then layout, then components. Fonts (Inter, Space Grotesk, JetBrains Mono) are self-hosted through `@fontsource-variable` packages.
 
 | File | Purpose |
 |------|---------|
@@ -31,7 +33,9 @@ Frontend stack: React 19, Vite, ethers v6, lucide-react. Dark theme, plain CSS i
 | `src/utils/nft.js`, `badge.js` | NFT and badge status, metadata, mint. Token IDs are found with `ownerOf` |
 | `src/utils/registration.js` | Fetch registration info, sign the message, submit the registration |
 | `src/utils/registrationMessage.js` | The exact signed text. Must match the server |
-| `src/components/*` | EligibilityCard, ClaimSection, PriceCard, NftSection, BadgeSection, RegistrationCard, CopyAddress |
+| `src/pages/*` | One file per page: Home, Claim, Collect, Trade, Activity |
+| `src/components/*` | Layout, ui primitives, cards and charts used by the pages (see the README tree) |
+| `src/hooks/*` | `useRoute` (hash routing), `usePoolPrice`, `usePoolStats` |
 
 ## Data flows
 

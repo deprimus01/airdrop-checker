@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getAddress } from "ethers";
 import { Coins, CheckCircle2, Copy, Check, ChevronDown } from "lucide-react";
-import { SEPOLIA, TOKEN_ADDRESS, TOKEN_LOGO_URL } from "../constants";
+import { TOKEN_ADDRESS, TOKEN_LOGO_URL } from "../constants";
 
 const ADDRESS = getAddress(TOKEN_ADDRESS);
 
@@ -14,14 +14,14 @@ const MANUAL_DETAILS = [
   { key: "decimals", label: "Decimals", value: "18" },
 ];
 
-// Asks the wallet to add PRM to its token list (wallet_watchAsset).
-// Shown only when a wallet is connected on Sepolia, because the wallet adds the
-// token to whichever network is active. A "Wallet won't add it?" panel gives the
+// Adds PRM to the wallet (wallet_watchAsset). `canAdd` is true only when a
+// wallet is connected on Sepolia, because the wallet adds the token to
+// whichever network is active. A "Wallet won't add it?" panel gives the
 // details to add the token by hand.
-export default function AddTokenButton() {
+export default function AddTokenButton({ canAdd }) {
   const [added, setAdded] = useState(false);
   const [error, setError] = useState("");
-  const [showManual, setShowManual] = useState(false);
+  const [showManual, setShowManual] = useState(!canAdd);
   const [copied, setCopied] = useState("");
 
   async function handleAdd() {
@@ -62,33 +62,37 @@ export default function AddTokenButton() {
   }
 
   return (
-    <>
-      <button className="btn secondary" onClick={handleAdd}>
-        <Coins size={16} />
-        Add PRM to MetaMask
-      </button>
+    <div>
+      {canAdd && (
+        <button className="btn secondary" onClick={handleAdd}>
+          <Coins size={16} />
+          Add PRM to wallet
+        </button>
+      )}
       {added && (
         <div className="net ok reg-state">
-          <CheckCircle2 size={16} />
+          <CheckCircle2 size={14} />
           PRM added to your wallet
         </div>
       )}
       {error && <div className="error">{error}</div>}
 
-      <button
-        className="manual-toggle"
-        onClick={() => setShowManual((v) => !v)}
-        aria-expanded={showManual}
-      >
-        Wallet won't add it?
-        <ChevronDown size={14} className={showManual ? "flip" : ""} />
-      </button>
+      {canAdd && (
+        <button
+          className="manual-toggle"
+          onClick={() => setShowManual((v) => !v)}
+          aria-expanded={showManual}
+        >
+          Wallet won't add it?
+          <ChevronDown size={14} className={showManual ? "flip" : ""} />
+        </button>
+      )}
 
       {showManual && (
         <div className="card manual-add">
-          <p className="nft-note">
-            In your wallet, switch to {SEPOLIA.chainName || "Sepolia"}, choose
-            Add token (or Import token), then enter:
+          <p className="nft-note" style={{ marginBottom: 8 }}>
+            In your wallet, switch to Sepolia, choose Add token (or Import
+            token), then enter:
           </p>
           {MANUAL_DETAILS.map((item) => (
             <div className="row" key={item.key}>
@@ -109,6 +113,6 @@ export default function AddTokenButton() {
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }

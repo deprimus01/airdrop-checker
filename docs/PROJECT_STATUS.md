@@ -53,9 +53,9 @@ Rehearsal on 28 Nov 2026 (test data, 2 registrations): a temporary `Rehearsal` r
 
 ## Phase 5 (built 28 Nov 2026)
 
-- **Dashboard** (`DashboardCard`): balances, launch and round airdrop status, registration, NFT and badge. Tested by the owner.
-- **Swap link** (`PriceCard`): a button that opens the Uniswap app on Sepolia with ETH to PRM preselected. The URL parameters come from Uniswap's custom linking docs; the chain name `sepolia` is not confirmed there.
-- **Pool stats** (`PoolStatsCard`): fee, active liquidity and tick read straight from StateView, plus 24 hour and all-time volume, swap counts, a price sparkline and the latest swaps. Volume, sparkline and swaps need the history service.
+- **Dashboard** (now `HomeOverview`): balances, launch and round airdrop status, registration, NFT and badge. Tested by the owner.
+- **Swap link** (now in `PriceHero`): a button that opens the Uniswap app on Sepolia with ETH to PRM preselected. The URL parameters come from Uniswap's custom linking docs; the chain name `sepolia` is not confirmed there.
+- **Pool stats** (now `PoolStats`, `RecentSwaps` and `PriceChart`): fee, active liquidity and tick read straight from StateView, plus 24 hour and all-time volume, swap counts, a price sparkline and the latest swaps. Volume, sparkline and swaps need the history service.
 - **Wallet history** (`HistoryCard`): recent PRM transfers (classified as airdrop claim, swap, received or sent) and NFT and badge mints, read from Transfer event logs.
 - **History service** (`chain-history` Edge Function): reads the Etherscan V2 API (Sepolia is on its chain list). The Etherscan key is a Supabase function secret, never in the browser. 12 Deno tests cover the swap decoding, classification, caching and error handling.
 - First real test (28 Nov 2026): the pool view worked on the free plan (the swap count and volumes matched the pool). The first wallet view, built on the account endpoints, returned `history_unavailable`, so it was rebuilt on event logs. The next failure was Etherscan's free-plan limit of 3 requests per second (the wallet view makes 6), fixed by pacing the requests.
@@ -70,6 +70,12 @@ Rehearsal on 28 Nov 2026 (test data, 2 registrations): a temporary `Rehearsal` r
 4. Pool stats card: fee shows 0.25%, liquidity and tick load. Do one small swap on Uniswap, wait a minute and refresh: the card should list it as bought or sold, with the right amounts.
 5. History card: a wallet that claimed shows "Airdrop claim", and minted NFT and badge show their token numbers.
 6. If the pool numbers or buy and sell labels look wrong, see the Phase 5 rows in `TROUBLESHOOTING.md`.
+
+## UI redesign (built 30 Nov 2026)
+
+Five pages behind a top navigation (desktop) and a bottom tab bar (phone): Home, Claim, Collect, Trade, Activity. New design system, self-hosted fonts, a second accent colour (indigo), the PRM logo in the header and on the balance card, and a new price chart (area chart with axis values, dates and a hover or touch tooltip). The chart shows an empty state until the pool has two or more swaps. Logic was not changed.
+
+Checked: lint (0 errors), production build, `npm run test:render` (draws all 5 pages in 4 wallet states, with and without the history service, plus the chart and the whole app). Not checked: how it looks and behaves in a real browser, on a phone, with a real wallet. See the checklist in the handoff message and fix visual problems page by page.
 
 ## What has been verified and what has not
 

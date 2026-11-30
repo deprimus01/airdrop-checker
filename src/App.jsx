@@ -1,29 +1,15 @@
 import { useState, useEffect } from "react";
 import { BrowserProvider } from "ethers";
-import {
-  Wallet,
-  RefreshCw,
-  LogOut,
-  AlertTriangle,
-  CheckCircle2,
-  Network,
-  ExternalLink,
-} from "lucide-react";
-import PriceCard from "./components/PriceCard";
 import { checkEligibility } from "./utils/checkEligibility";
 import { hasClaimed, claimTokens } from "./utils/airdrop";
-import EligibilityCard from "./components/EligibilityCard";
-import ClaimSection from "./components/ClaimSection";
-import CopyAddress from "./components/CopyAddress";
 import { SEPOLIA } from "./constants";
-import NftSection from "./components/NftSection";
-import BadgeSection from "./components/BadgeSection";
-import RegistrationCard from "./components/RegistrationCard";
-import RoundClaimCard from "./components/RoundClaimCard";
-import AddTokenButton from "./components/AddTokenButton";
-import DashboardCard from "./components/DashboardCard";
-import PoolStatsCard from "./components/PoolStatsCard";
-import HistoryCard from "./components/HistoryCard";
+import { useRoute } from "./hooks/useRoute";
+import Layout from "./components/Layout";
+import HomePage from "./pages/HomePage";
+import ClaimPage from "./pages/ClaimPage";
+import CollectPage from "./pages/CollectPage";
+import TradePage from "./pages/TradePage";
+import ActivityPage from "./pages/ActivityPage";
 
 const DISCONNECT_KEY = "manuallyDisconnected";
 
@@ -46,6 +32,7 @@ function writeFlag(value) {
 }
 
 export default function App() {
+  const route = useRoute();
   const [account, setAccount] = useState(null);
   const [chainId, setChainId] = useState(null);
   const [error, setError] = useState("");
@@ -237,133 +224,30 @@ export default function App() {
     };
   }, []);
 
-  // No wallet extension installed
-  if (!hasWallet) {
-    return (
-      <div className="app">
-        <h1 className="title">Airdrop Eligibility Checker</h1>
-        <p className="subtitle">Connect your wallet to see if you qualify.</p>
+  const wallet = {
+    hasWallet,
+    account,
+    onSepolia,
+    connect: connectWallet,
+    switchWallet,
+    disconnect: disconnectWallet,
+    switchToSepolia,
+  };
 
-        <PriceCard />
-
-        <PoolStatsCard />
-
-        <div className="warning">
-          <div className="icon">
-            <AlertTriangle size={32} />
-          </div>
-          <h2>No wallet detected</h2>
-          <p>
-            You need a browser wallet to use this app. Install MetaMask and
-            refresh the page.
-          </p>
-          <a
-            className="btn link-btn"
-            href="https://metamask.io/download/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <ExternalLink size={18} />
-            Install MetaMask
-          </a>
-        </div>
-      </div>
-    );
-  }
+  const claim = { status, result, claimed, claiming, txHash, onClaim: handleClaim };
 
   return (
-    <div className="app">
-      <h1 className="title">Airdrop Eligibility Checker</h1>
-      <p className="subtitle">Connect your wallet to see if you qualify.</p>
-
-      <PriceCard />
-
-        <PoolStatsCard />
-
-      <RegistrationCard account={account} />
-
-      {!account ? (
-        <button className="btn" onClick={connectWallet}>
-          <Wallet size={18} />
-          Connect Wallet
-        </button>
-      ) : (
-        <>
-          <div className="card">
-            <div className="row">
-              <span className="label">Connected wallet</span>
-              <CopyAddress address={account} />
-            </div>
-            <div className="row" style={{ marginTop: 12 }}>
-              <span className="label">Network</span>
-              {onSepolia ? (
-                <span className="net ok">
-                  <CheckCircle2 size={16} />
-                  Sepolia
-                </span>
-              ) : (
-                <span className="net bad">
-                  <AlertTriangle size={16} />
-                  Wrong network
-                </span>
-              )}
-            </div>
-          </div>
-
-          {!onSepolia ? (
-            <div className="warning">
-              <div className="icon">
-                <AlertTriangle size={32} />
-              </div>
-              <h2>Wrong network</h2>
-              <p>Please switch to Sepolia to continue.</p>
-              <button className="btn" onClick={switchToSepolia}>
-                <Network size={18} />
-                Switch to Sepolia
-              </button>
-            </div>
-          ) : (
-            <>
-              <DashboardCard account={account} />
-
-              <EligibilityCard status={status} result={result} />
-
-              {status === "done" && result?.eligible && (
-                <ClaimSection
-                  amount={result.amount}
-                  claimed={claimed}
-                  claiming={claiming}
-                  txHash={txHash}
-                  onClaim={handleClaim}
-                />
-              )}
-
-              <RoundClaimCard account={account} />
-
-              <NftSection account={account} />
-
-              <BadgeSection account={account} claimed={claimed} />
-
-              <HistoryCard account={account} />
-
-              <AddTokenButton />
-            </>
-          )}
-
-          <div className="actions">
-            <button className="btn secondary" onClick={switchWallet}>
-              <RefreshCw size={16} />
-              Switch Wallet
-            </button>
-            <button className="btn secondary" onClick={disconnectWallet}>
-              <LogOut size={16} />
-              Disconnect
-            </button>
-          </div>
-        </>
-      )}
-
-      {error && <div className="error">{error}</div>}
-    </div>
+    <Layout
+      route={route}
+      wallet={wallet}
+      error={error}
+      onDismissError={() => setError("")}
+    >
+      {route === "home" && <HomePage wallet={wallet} claim={claim} />}
+      {route === "claim" && <ClaimPage wallet={wallet} claim={claim} />}
+      {route === "collect" && <CollectPage wallet={wallet} claim={claim} />}
+      {route === "trade" && <TradePage wallet={wallet} />}
+      {route === "activity" && <ActivityPage wallet={wallet} />}
+    </Layout>
   );
 }

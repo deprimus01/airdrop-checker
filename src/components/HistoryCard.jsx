@@ -11,45 +11,45 @@ import {
 } from "lucide-react";
 import { SEPOLIA } from "../constants";
 import { historyEnabled, fetchWalletHistory } from "../utils/chainHistory";
-import { formatAmount, timeAgo } from "../utils/format";
+import { formatAmount, timeAgo, dayLabel } from "../utils/format";
+import { Card, Skeleton } from "./ui";
 
-// How each kind of activity is shown: icon and sentence
+// How each kind of activity is shown: icon, tone, sentence and amount sign
 function describe(item) {
-  const prm = item.amount !== undefined ? `${formatAmount(item.amount)} PRM` : "";
   const nft = `Genesis NFT #${item.tokenId}`;
-  const badge = `claimer badge #${item.tokenId}`;
+  const badge = `Claimer badge #${item.tokenId}`;
 
   switch (item.kind) {
     case "airdrop":
-      return { icon: Gift, text: `Airdrop claim: ${prm}` };
+      return { icon: Gift, tone: "brand", text: "Airdrop claim", sign: "+" };
     case "swap_buy":
-      return { icon: ArrowLeftRight, text: `Bought ${prm}` };
+      return { icon: ArrowLeftRight, tone: "brand", text: "Bought PRM", sign: "+" };
     case "swap_sell":
-      return { icon: ArrowLeftRight, text: `Sold ${prm}` };
+      return { icon: ArrowLeftRight, tone: "accent", text: "Sold PRM", sign: "−" };
     case "received":
-      return { icon: ArrowDownLeft, text: `Received ${prm}` };
+      return { icon: ArrowDownLeft, tone: "brand", text: "Received PRM", sign: "+" };
     case "sent":
-      return { icon: ArrowUpRight, text: `Sent ${prm}` };
+      return { icon: ArrowUpRight, tone: "accent", text: "Sent PRM", sign: "−" };
     case "nft_mint":
-      return { icon: Sparkles, text: `Minted ${nft}` };
+      return { icon: Sparkles, tone: "brand", text: `Minted ${nft}` };
     case "badge_mint":
-      return { icon: BadgeCheck, text: `Minted ${badge}` };
+      return { icon: BadgeCheck, tone: "brand", text: `Minted ${badge.toLowerCase()}` };
     case "nft_in":
-      return { icon: ArrowDownLeft, text: `Received ${nft}` };
+      return { icon: ArrowDownLeft, tone: "brand", text: `Received ${nft}` };
     case "nft_out":
-      return { icon: ArrowUpRight, text: `Sent ${nft}` };
+      return { icon: ArrowUpRight, tone: "accent", text: `Sent ${nft}` };
     case "badge_in":
-      return { icon: ArrowDownLeft, text: `Received ${badge}` };
+      return { icon: ArrowDownLeft, tone: "brand", text: `Received ${badge.toLowerCase()}` };
     case "badge_out":
-      return { icon: ArrowUpRight, text: `Sent ${badge}` };
+      return { icon: ArrowUpRight, tone: "accent", text: `Sent ${badge.toLowerCase()}` };
     default:
-      return { icon: History, text: "Activity" };
+      return { icon: History, tone: "", text: "Activity" };
   }
 }
 
-// Recent PRM, NFT and badge activity of the connected wallet. It is read from
-// the history service, so the card stays hidden if that is not set up.
-export default function HistoryCard({ account }) {
+// Recent PRM, NFT and badge activity of the connected wallet, grouped by day.
+// It is read from the history service, so it needs that to be set up.
+export default function HistoryCard({ account, limit = 30 }) {
   const [result, setResult] = useState(null); // { account, items } or { account, failed }
 
   useEffect(() => {
@@ -67,49 +67,79 @@ export default function HistoryCard({ account }) {
 
   // A result for a previous wallet counts as not loaded yet
   const ready = result && result.account === account;
+  const items = ready && result.items ? result.items.slice(0, limit) : [];
+
+  // Group consecutive items under their day
+  const groups = [];
+  for (const item of items) {
+    const label = dayLabel(item.t);
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.items.push(item);
+    else groups.push({ label, items: [item] });
+  }
 
   return (
-    <div className="card reg-card">
-      <div className="row">
-        <span className="label nft-title">
-          <History size={16} />
-          Recent activity
-        </span>
-      </div>
-
-      {!ready && <p className="nft-note">Loading activity…</p>}
-      {ready && result.failed && (
-        <p className="nft-note">Activity is unavailable right now.</p>
+    <Card title="Recent activity" icon={History}>
+      {!ready && (
+        <div className="list">
+          {[0, 1, 2].map((i) => (
+            <div className="list-item" key={i}>
+              <Skeleton width={38} height={38} />
+              <div className="list-main">
+                <Skeleton width="50%" height={14} />
+              </div>
+            </div>
+          ))}
+        </div>
       )}
+
+      {ready && result.failed && (
+        <p className="nft-note">Activity is unavailable right now. Try again in a moment.</p>
+      )}
+
       {ready && result.items && result.items.length === 0 && (
         <p className="nft-note">No PRM, NFT or badge activity yet.</p>
       )}
 
-      {ready && result.items && result.items.length > 0 && (
-        <div className="activity-list">
-          {result.items.slice(0, 10).map((item) => {
-            const { icon: Icon, text } = describe(item);
-            return (
-              <div className="activity-item" key={`${item.hash}-${item.kind}-${item.tokenId ?? ""}`}>
-                <Icon size={16} />
-                <div className="activity-text">
-                  {text}
-                  <div className="activity-time">{timeAgo(item.t)}</div>
-                </div>
-                <a
-                  className="tx-link"
-                  href={`${SEPOLIA.blockExplorerUrls[0]}/tx/${item.hash}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="View transaction"
+      {groups.map((group) => (
+        <div key={group.label}>
+          <div className="eyebrow day-label">{group.label}</div>
+          <div className="list">
+            {group.items.map((item) => {
+              const { icon: Icon, tone, text, sign } = describe(item);
+              return (
+                <div
+                  className="list-item"
+                  key={`${item.hash}-${item.kind}-${item.tokenId ?? ""}`}
                 >
-                  <ExternalLink size={14} />
-                </a>
-              </div>
-            );
-          })}
+                  <span className={`ico ${tone}`}>
+                    <Icon size={18} />
+                  </span>
+                  <span className="list-main">
+                    <div className="list-title">{text}</div>
+                    <div className="list-sub">{timeAgo(item.t)}</div>
+                  </span>
+                  {item.amount !== undefined && (
+                    <strong className={`num ${sign === "+" ? "amount-in" : ""}`}>
+                      {sign}
+                      {formatAmount(item.amount)} PRM
+                    </strong>
+                  )}
+                  <a
+                    className="icon-btn"
+                    href={`${SEPOLIA.blockExplorerUrls[0]}/tx/${item.hash}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="View transaction"
+                  >
+                    <ExternalLink size={15} />
+                  </a>
+                </div>
+              );
+            })}
+          </div>
         </div>
-      )}
-    </div>
+      ))}
+    </Card>
   );
 }
