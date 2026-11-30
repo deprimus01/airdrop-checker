@@ -16,6 +16,11 @@ export const TOKEN_ADDRESS = "0xa0f6517d67ae29486c73c70f26f5cb57a4b6f760";
 export const TOKEN_LOGO_URL = "https://primus-dapp.vercel.app/prm-logo.png";
 export const AIRDROP_ADDRESS = "0x2036ed85651486bb53ca2f4ed1747ed6230ddf1b";
 
+// "Swap on Uniswap" button: opens the Uniswap app on Sepolia with ETH to PRM
+// preselected. The chain value "sepolia" is not confirmed by Uniswap's docs;
+// if the app opens on the wrong network, fix it here.
+export const UNISWAP_SWAP_URL = https://app.uniswap.org/swap?chain=sepolia&inputCurrency=ETH&outputCurrency=${TOKEN_ADDRESS};
+
 // Uniswap v4 PRM/ETH pool (read through StateView)
 export const STATE_VIEW_ADDRESS = "0xe1dd9c3fa50edb962e442f60dfbc432e24537e4c";
 export const POOL_ID =
