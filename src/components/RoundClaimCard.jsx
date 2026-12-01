@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
+import { celebrate } from "../utils/celebrate";
+import { useTx } from "../hooks/useTx";
+import TxSteps from "./TxSteps";
 import { formatUnits } from "ethers";
 import {
   Gift,
   CheckCircle2,
   ExternalLink,
-  Loader2,
-} from "lucide-react";
+  } from "lucide-react";
 import { roundClaimEnabled, fetchRoundClaims } from "../utils/roundClaim";
 import { hasClaimedAt, claimWithProof } from "../utils/airdrop";
 
@@ -20,7 +22,8 @@ export default function RoundClaimCard({ account }) {
   const [rounds, setRounds] = useState([]);
   const [claimedIds, setClaimedIds] = useState({}); // roundId -> true
   const [txHashes, setTxHashes] = useState({}); // roundId -> hash
-  const [claimingId, setClaimingId] = useState(null);
+  const [stepsId, setStepsId] = useState(null);
+  const tx = useTx();
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
 
@@ -58,17 +61,22 @@ export default function RoundClaimCard({ account }) {
 
   async function handleClaim(round) {
     setError("");
-    setClaimingId(round.id);
+    setStepsId(round.id);
+    tx.start();
     try {
       const hash = await claimWithProof(
         round.airdropAddress,
         account,
         round.claim.amount,
         round.claim.proof,
+        tx.sent,
       );
+      tx.finish();
       setTxHashes((prev) => ({ ...prev, [round.id]: hash }));
+      celebrate.show({ amount: Number(round.claim.amount), account, txHash: hash });
       setClaimedIds((prev) => ({ ...prev, [round.id]: true }));
     } catch (err) {
+      tx.fail();
       if (err.code === "ACTION_REJECTED" || err.info?.error?.code === 4001) {
         setError("You rejected the transaction.");
       } else if (err.revert?.name === "AlreadyClaimed") {
@@ -80,7 +88,7 @@ export default function RoundClaimCard({ account }) {
         setError(err.shortMessage || err.message);
       }
     }
-    setClaimingId(null);
+    
   }
 
   if (!roundClaimEnabled || !account) return null;
@@ -121,28 +129,23 @@ export default function RoundClaimCard({ account }) {
               )}
             </div>
           ) : (
+            stepsId === round.id && (tx.phase || tx.failedAt) ? (
+            <TxSteps tx={tx} message={error} onRetry={() => handleClaim(round)} />
+          ) : (
             <button
               className="btn nft-btn"
               onClick={() => handleClaim(round)}
-              disabled={claimingId !== null}
+              disabled={tx.busy}
             >
-              {claimingId === round.id ? (
-                <>
-                  <Loader2 size={18} className="spin-icon" />
-                  Claiming…
-                </>
-              ) : (
-                <>
-                  <Gift size={18} />
-                  Claim {formatAmount(round.claim.amount)} PRM
-                </>
-              )}
+              <Gift size={18} />
+              Claim {formatAmount(round.claim.amount)} PRM
             </button>
+          )
           )}
         </div>
       ))}
 
-      {error && <div className="error">{error}</div>}
+      {error && !tx.failedAt && <div className="error">{error}</div>}
     </div>
   );
 }

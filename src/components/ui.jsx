@@ -1,4 +1,6 @@
-import { AlertTriangle, Wallet, Network, ExternalLink } from "lucide-react";
+import { useState, useEffect } from "react";
+import { AlertTriangle, Wallet, Network, ExternalLink, CheckCircle2 } from "lucide-react";
+import { subscribe } from "../utils/toast";
 
 // Small building blocks shared by every page, so spacing, type and tone stay
 // consistent. Styles live in index.css.
@@ -73,7 +75,43 @@ export function EmptyState({ icon: Icon, tone = "brand", title, text, action }) 
 
 // Shows its children only when a wallet is connected on Sepolia. Otherwise it
 // shows the one step the visitor needs next.
-export function RequireWallet({ wallet, what, children }) {
+// Short message at the bottom of the screen, fed by utils/toast.js
+export function ToastHost() {
+  const [item, setItem] = useState(null);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(
+    () =>
+      subscribe((next) => {
+        setLeaving(false);
+        setItem(next);
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (!item) return;
+    const fade = setTimeout(() => setLeaving(true), 3400);
+    const gone = setTimeout(() => setItem(null), 3640);
+    return () => {
+      clearTimeout(fade);
+      clearTimeout(gone);
+    };
+  }, [item]);
+  if (!item) return null;
+  const Icon = item.kind === "ok" ? CheckCircle2 : AlertTriangle;
+  return (
+    <div className="toast-stage">
+      <div className={`toast ${item.kind}${leaving ? " out" : ""}`} role="status">
+        <span className="toast-coin">
+          <Icon size={14} strokeWidth={3} />
+        </span>
+        <span className="toast-text">{item.message}</span>
+      </div>
+    </div>
+  );
+}
+
+// "preview" is shown under the connect banner so the page is not empty.
+export function RequireWallet({ wallet, what, preview = null, children }) {
   if (!wallet.hasWallet) {
     return (
       <EmptyState
@@ -98,17 +136,16 @@ export function RequireWallet({ wallet, what, children }) {
 
   if (!wallet.account) {
     return (
-      <EmptyState
-        icon={Wallet}
-        title="Connect your wallet"
-        text={`Connect a wallet to ${what}.`}
-        action={
-          <button className="btn" onClick={wallet.connect}>
-            <Wallet size={16} />
+      <>
+        <div className="banner" role="status">
+          <Wallet size={18} />
+          <span>Connect a wallet to {what}.</span>
+          <button className="btn sm" onClick={wallet.connect}>
             Connect wallet
           </button>
-        }
-      />
+        </div>
+        {preview}
+      </>
     );
   }
 

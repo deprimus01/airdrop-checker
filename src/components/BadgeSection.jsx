@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
+import { celebrate } from "../utils/celebrate";
+import { useTx } from "../hooks/useTx";
+import TxSteps from "./TxSteps";
 import {
   BadgeCheck,
   Lock,
   CheckCircle2,
   ExternalLink,
-  Loader2,
+  
 } from "lucide-react";
 import {
   getBadgeStatus,
@@ -15,11 +18,11 @@ import {
 import { BADGE_ADDRESS } from "../constants";
 
 // `claimed` is true once this wallet has claimed PRM from the airdrop contract
-export default function BadgeSection({ account, claimed }) {
+export default function BadgeSection({ account, claimed, onState }) {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState({ supply: 0, owned: false });
   const [badge, setBadge] = useState(null); // { tokenId, name, image }
-  const [minting, setMinting] = useState(false);
+  const tx = useTx();
   const [txHash, setTxHash] = useState("");
   const [error, setError] = useState("");
 
@@ -62,15 +65,22 @@ export default function BadgeSection({ account, claimed }) {
     };
   }, [account]);
 
+  useEffect(() => {
+    if (!loading) onState?.(status.owned);
+  }, [loading, status.owned, onState]);
+
   async function handleMint() {
     setError("");
-    setMinting(true);
+    tx.start();
     try {
-      const { hash, tokenId } = await mintBadge(account);
+      const { hash, tokenId } = await mintBadge(account, tx.sent);
+      tx.finish();
       setTxHash(hash);
       setStatus((s) => ({ ...s, owned: true, supply: s.supply + 1 }));
+      celebrate.show({ kind: "badge", account, txHash: hash, tokenId });
       if (tokenId) await showBadge(tokenId);
     } catch (err) {
+      tx.fail();
       if (err.code === "ACTION_REJECTED" || err.info?.error?.code === 4001) {
         setError("You rejected the transaction.");
       } else if (err.revert?.name === "AlreadyMinted") {
@@ -82,7 +92,7 @@ export default function BadgeSection({ account, claimed }) {
         setError(err.shortMessage || err.message);
       }
     }
-    setMinting(false);
+    
   }
 
   return (
@@ -104,19 +114,14 @@ export default function BadgeSection({ account, claimed }) {
       )}
 
       {!loading && !status.owned && claimed && (
-        <button className="btn nft-btn" onClick={handleMint} disabled={minting}>
-          {minting ? (
-            <>
-              <Loader2 size={18} className="spin-icon" />
-              Minting…
-            </>
-          ) : (
-            <>
-              <BadgeCheck size={18} />
-              Mint your free badge
-            </>
-          )}
-        </button>
+        tx.phase || tx.failedAt ? (
+          <TxSteps tx={tx} message={error} onRetry={handleMint} />
+        ) : (
+          <button className="btn nft-btn" onClick={handleMint}>
+            <BadgeCheck size={18} />
+            Mint your free badge
+          </button>
+        )
       )}
 
       {!loading && status.owned && (
@@ -162,7 +167,7 @@ export default function BadgeSection({ account, claimed }) {
         </div>
       )}
 
-      {error && <div className="error">{error}</div>}
+      {error && !tx.failedAt && <div className="error">{error}</div>}
     </div>
   );
 }

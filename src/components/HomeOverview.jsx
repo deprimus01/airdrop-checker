@@ -7,10 +7,11 @@ import {
   BadgeCheck,
   RefreshCw,
   ChevronRight,
+  TrendingUp,
 } from "lucide-react";
 import { getDashboard } from "../utils/dashboard";
 import { routeHref } from "../hooks/useRoute";
-import { Card, Pill, Skeleton } from "./ui";
+import { Card, Pill, Skeleton, PageHeader } from "./ui";
 import PriceTeaser from "./PriceTeaser";
 
 const fmt = (value, digits) =>
@@ -107,6 +108,33 @@ function buildStatus(data) {
   return rows;
 }
 
+// How many things the visitor can still do
+function countTodo(data) {
+  let n = 0;
+  if (data.launch?.eligible && !data.launch.claimed) n += 1;
+  if (data.rounds) n += data.rounds.filter((r) => !r.claimed).length;
+  if (data.registration?.phase === "open" && !data.registration.registered) n += 1;
+  if (data.nft && !data.nft.minted) n += 1;
+  if (data.badge && !data.badge.owned && data.launch?.claimed) n += 1;
+  return n;
+}
+
+// The one button the hero leads with
+function primaryAction(data) {
+  const launchReady = data.launch?.eligible && !data.launch.claimed;
+  const roundsReady = data.rounds ? data.rounds.some((r) => !r.claimed) : false;
+  if (launchReady && !roundsReady) {
+    return { to: "claim", icon: Gift, label: `Claim ${fmt(data.launch.amount, 0)} PRM` };
+  }
+  if (launchReady || roundsReady) {
+    return { to: "claim", icon: Gift, label: "Claim your airdrops" };
+  }
+  if (data.nft && !data.nft.minted) {
+    return { to: "collect", icon: Sparkles, label: "Mint your Genesis NFT" };
+  }
+  return { to: "trade", icon: TrendingUp, label: "Trade PRM" };
+}
+
 // Home page for a connected wallet: balance hero, status of everything, price
 export default function HomeOverview({ account }) {
   const [data, setData] = useState(null);
@@ -130,7 +158,18 @@ export default function HomeOverview({ account }) {
     setRefreshKey((k) => k + 1);
   }
 
+  const todo = ready ? countTodo(data) : 0;
+  const action = ready ? primaryAction(data) : { to: "claim", icon: Gift, label: "Claim" };
+  const ActionIcon = action.icon;
+  const subtitle = !ready
+    ? "Your wallet at a glance"
+    : todo > 0
+      ? `${todo} ${todo === 1 ? "thing" : "things"} to do`
+      : "All caught up";
+
   return (
+    <>
+    <PageHeader title="Overview" subtitle={subtitle} />
     <div className="stack" style={{ gap: 16 }}>
       <section className="hero">
         <div className="hero-top">
@@ -157,13 +196,19 @@ export default function HomeOverview({ account }) {
           </div>
         </div>
         <div className="hero-actions">
-          <a className="btn" href={routeHref("claim")}>
-            <Gift size={16} />
-            Claim
+          <a className="btn" href={routeHref(action.to)}>
+            <ActionIcon size={16} />
+            {action.label}
           </a>
-          <a className="btn secondary" href={routeHref("trade")}>
-            Trade
-          </a>
+          {action.to === "trade" ? (
+            <a className="btn secondary" href={routeHref("activity")}>
+              Activity
+            </a>
+          ) : (
+            <a className="btn secondary" href={routeHref("trade")}>
+              Trade
+            </a>
+          )}
         </div>
       </section>
 
@@ -218,5 +263,6 @@ export default function HomeOverview({ account }) {
         <PriceTeaser />
       </div>
     </div>
+    </>
   );
 }

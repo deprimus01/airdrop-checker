@@ -29,7 +29,7 @@ export async function hasClaimedAt(contractAddress, address) {
 }
 
 // Claims from any airdrop contract with a given amount (raw units) and proof
-export async function claimWithProof(contractAddress, address, amount, proof) {
+export async function claimWithProof(contractAddress, address, amount, proof, onSent) {
   const contract = await getContract(contractAddress, true);
 
   // 1. Simulate first so a rejection shows its real reason without spending gas
@@ -41,6 +41,7 @@ export async function claimWithProof(contractAddress, address, amount, proof) {
 
   // 3. Send and wait for it to be mined
   const tx = await contract.claim(address, amount, proof, { gasLimit });
+  onSent?.(tx.hash);
   await tx.wait();
   return tx.hash;
 }
@@ -50,8 +51,8 @@ export async function hasClaimed(address) {
   return hasClaimedAt(AIRDROP_ADDRESS, address);
 }
 
-export async function claimTokens(address) {
+export async function claimTokens(address, onSent) {
   const data = getClaimData(address);
   if (!data) throw new Error("No claim data found for this wallet.");
-  return claimWithProof(AIRDROP_ADDRESS, address, data.amount, data.proof);
+  return claimWithProof(AIRDROP_ADDRESS, address, data.amount, data.proof, onSent);
 }

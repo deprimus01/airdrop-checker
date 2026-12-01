@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { Sparkles, CheckCircle2, ExternalLink, Loader2 } from "lucide-react";
+import { celebrate } from "../utils/celebrate";
+import { useTx } from "../hooks/useTx";
+import TxSteps from "./TxSteps";
+import { Sparkles, CheckCircle2, ExternalLink } from "lucide-react";
 import {
   getNftProof,
   getNftStatus,
@@ -9,12 +12,12 @@ import {
 } from "../utils/nft";
 import { NFT_ADDRESS } from "../constants";
 
-export default function NftSection({ account }) {
+export default function NftSection({ account, onState }) {
   const [loading, setLoading] = useState(true);
   const [allowed, setAllowed] = useState(false);
   const [status, setStatus] = useState({ supply: 0, max: 0, minted: false });
   const [nft, setNft] = useState(null); // { tokenId, name, image }
-  const [minting, setMinting] = useState(false);
+  const tx = useTx();
   const [txHash, setTxHash] = useState("");
   const [error, setError] = useState("");
 
@@ -22,9 +25,12 @@ export default function NftSection({ account }) {
     try {
       const meta = await getNftMetadata(tokenId);
       setNft({ tokenId, ...meta });
+      return { tokenId, ...meta };
     } catch {
       // Metadata is a nice extra, so a failure here is not fatal
-      setNft({ tokenId, name: `Primus Genesis #${tokenId}`, image: "" });
+      const fallback = { tokenId, name: `Primus Genesis #${tokenId}`, image: "" };
+      setNft(fallback);
+      return fallback;
     }
   }
 
@@ -59,15 +65,25 @@ export default function NftSection({ account }) {
     };
   }, [account]);
 
+  useEffect(() => {
+    if (!loading) onState?.(status.minted);
+  }, [loading, status.minted, onState]);
+
   async function handleMint() {
     setError("");
-    setMinting(true);
+    tx.start();
     try {
-      const { hash, tokenId } = await mintNft(account);
+      const { hash, tokenId } = await mintNft(account, tx.sent);
+      tx.finish();
       setTxHash(hash);
       setStatus((s) => ({ ...s, minted: true, supply: s.supply + 1 }));
-      if (tokenId) await showNft(tokenId);
+      // Give the artwork up to 2.5 seconds to load so the reveal can show it
+      const info = tokenId
+        ? await Promise.race([showNft(tokenId), new Promise((r) => setTimeout(() => r(null), 2500))])
+        : null;
+      celebrate.show({ kind: "nft", account, txHash: hash, tokenId, name: info?.name, image: info?.image });
     } catch (err) {
+      tx.fail();
       if (err.code === "ACTION_REJECTED" || err.info?.error?.code === 4001) {
         setError("You rejected the transaction.");
       } else if (err.revert?.name === "AlreadyMinted") {
@@ -83,7 +99,7 @@ export default function NftSection({ account }) {
         setError(err.shortMessage || err.message);
       }
     }
-    setMinting(false);
+    
   }
 
   return (
@@ -107,19 +123,14 @@ export default function NftSection({ account }) {
       )}
 
       {!loading && allowed && !status.minted && (
-        <button className="btn nft-btn" onClick={handleMint} disabled={minting}>
-          {minting ? (
-            <>
-              <Loader2 size={18} className="spin-icon" />
-              Minting…
-            </>
-          ) : (
-            <>
-              <Sparkles size={18} />
-              Mint your free NFT
-            </>
-          )}
-        </button>
+        tx.phase || tx.failedAt ? (
+          <TxSteps tx={tx} message={error} onRetry={handleMint} />
+        ) : (
+          <button className="btn nft-btn" onClick={handleMint}>
+            <Sparkles size={18} />
+            Mint your free NFT
+          </button>
+        )
       )}
 
       {!loading && status.minted && (
@@ -161,7 +172,7 @@ export default function NftSection({ account }) {
         </div>
       )}
 
-      {error && <div className="error">{error}</div>}
+      {error && !tx.failedAt && <div className="error">{error}</div>}
     </div>
   );
 }

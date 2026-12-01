@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { toast } from "../utils/toast";
 import {
   ClipboardList,
   CheckCircle2,
@@ -51,6 +52,7 @@ export default function RegistrationCard({ account }) {
     setRegistering(true);
     try {
       await registerWallet(account, round.id);
+      toast.ok("You are registered");
       await load();
     } catch (err) {
       setError(err.message);

@@ -1,6 +1,6 @@
 import { Wallet, Gift, Sparkles, TrendingUp, ArrowRight, ExternalLink } from "lucide-react";
 import { routeHref } from "../hooks/useRoute";
-import { PageHeader, Card, RequireWallet } from "../components/ui";
+import { Card, RequireWallet } from "../components/ui";
 import HomeOverview from "../components/HomeOverview";
 import PriceTeaser from "../components/PriceTeaser";
 
@@ -83,10 +83,7 @@ function Landing({ wallet }) {
 export default function HomePage({ wallet }) {
   if (wallet.account && wallet.onSepolia) {
     return (
-      <>
-        <PageHeader title="Overview" subtitle="Your wallet at a glance" />
-        <HomeOverview account={wallet.account} />
-      </>
+      <HomeOverview account={wallet.account} />
     );
   }
   return <Landing wallet={wallet} />;

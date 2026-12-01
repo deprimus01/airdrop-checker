@@ -57,7 +57,7 @@ export async function getBadgeMetadata(tokenId) {
   return { name: json.name, image: ipfsToHttp(json.image) };
 }
 
-export async function mintBadge(account) {
+export async function mintBadge(account, onSent) {
   const provider = new BrowserProvider(window.ethereum);
   const signer = await provider.getSigner();
   const contract = new Contract(BADGE_ADDRESS, ABI, signer);
@@ -71,6 +71,7 @@ export async function mintBadge(account) {
 
   // 3. Send, wait for it to be mined, then read the token ID from the event
   const tx = await contract.mint(account, { gasLimit });
+  onSent?.(tx.hash);
   const receipt = await tx.wait();
 
   let tokenId = null;

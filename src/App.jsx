@@ -3,6 +3,8 @@ import { BrowserProvider } from "ethers";
 import { checkEligibility } from "./utils/checkEligibility";
 import { hasClaimed, claimTokens } from "./utils/airdrop";
 import { SEPOLIA } from "./constants";
+import { celebrate } from "./utils/celebrate";
+import { useTx } from "./hooks/useTx";
 import { useRoute } from "./hooks/useRoute";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
@@ -40,7 +42,10 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [claimed, setClaimed] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [claimError, setClaimError] = useState("");
+  const claimTx = useTx();
   const [txHash, setTxHash] = useState("");
+  const [stampedFor, setStampedFor] = useState("");
 
   const hasWallet = Boolean(window.ethereum);
   const onSepolia = chainId?.toLowerCase() === SEPOLIA.chainId;
@@ -116,24 +121,30 @@ export default function App() {
   }
 
   async function handleClaim() {
-    setError("");
+    setClaimError("");
+    claimTx.start();
     setClaiming(true);
     try {
-      const hash = await claimTokens(account);
+      const hash = await claimTokens(account, claimTx.sent);
+      claimTx.finish();
       setTxHash(hash);
       setClaimed(true);
+      setStampedFor(account);
+      // The ticket stamp lands first, then the pop-up opens
+      celebrate.show({ amount: Number(result?.amount), account, txHash: hash }, 900);
     } catch (err) {
+      claimTx.fail();
       if (err.code === "ACTION_REJECTED" || err.info?.error?.code === 4001) {
-        setError("You rejected the transaction.");
+        setClaimError("You rejected the transaction.");
       } else if (err.revert?.name === "AlreadyClaimed") {
         setClaimed(true);
-        setError("This wallet has already claimed.");
+        setClaimError("This wallet has already claimed.");
       } else if (err.revert?.name === "InvalidProof") {
-        setError(
+        setClaimError(
           "Invalid proof. The allowlist may not match the deployed contract.",
         );
       } else {
-        setError(err.shortMessage || err.message);
+        setClaimError(err.shortMessage || err.message);
       }
     }
     setClaiming(false);
@@ -234,7 +245,17 @@ export default function App() {
     switchToSepolia,
   };
 
-  const claim = { status, result, claimed, claiming, txHash, onClaim: handleClaim };
+  const claim = {
+    status,
+    result,
+    claimed,
+    claiming,
+    txHash,
+    stamped: stampedFor === account,
+    tx: claimTx,
+    error: claimError,
+    onClaim: handleClaim,
+  };
 
   return (
     <Layout

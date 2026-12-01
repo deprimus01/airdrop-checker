@@ -15,6 +15,9 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { SEPOLIA } from "../constants";
+import { toast } from "../utils/toast";
+import { ToastHost } from "./ui";
+import ClaimCelebration from "./ClaimCelebration";
 import { routeHref } from "../hooks/useRoute";
 
 const NAV = [
@@ -53,6 +56,7 @@ function WalletMenu({ wallet }) {
     try {
       await navigator.clipboard.writeText(wallet.account);
       setCopied(true);
+      toast.ok("Address copied");
       setTimeout(() => setCopied(false), 1500);
     } catch {
       // Clipboard can be blocked in some browsers, so fail quietly
@@ -74,6 +78,16 @@ function WalletMenu({ wallet }) {
 
       {open && (
         <div className="menu" role="menu">
+          <a
+            className="menu-item"
+            role="menuitem"
+            href={routeHref("activity")}
+            onClick={() => setOpen(false)}
+          >
+            <History size={16} />
+            Activity
+          </a>
+          <div className="menu-sep" />
           <button className="menu-item" role="menuitem" onClick={copy}>
             {copied ? <Check size={16} className="icon-ok" /> : <Copy size={16} />}
             {copied ? "Copied" : "Copy address"}
@@ -119,13 +133,20 @@ function WalletMenu({ wallet }) {
 
 // App shell: top bar with navigation on desktop, bottom tab bar on phones.
 export default function Layout({ route, wallet, error, onDismissError, children }) {
+  useEffect(() => {
+    const item = NAV.find((n) => n.id === route);
+    document.title = `${item ? item.label : "Home"} · Primus-dApp`;
+  }, [route]);
+
   return (
     <>
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href={routeHref("home")}>
-            <img src="/prm-logo.png" alt="" width="34" height="34" />
-            Primus
+            <span className="coin coin-sm">
+              <img src="/prm-logo.png" alt="" width="34" height="34" />
+            </span>
+            Primus-dApp
           </a>
 
           <nav className="nav-desktop" aria-label="Main">
@@ -147,10 +168,10 @@ export default function Layout({ route, wallet, error, onDismissError, children 
               <span className="pill ok pill-sepolia">Sepolia</span>
             )}
             {wallet.account && !wallet.onSepolia && (
-              <button className="btn sm secondary" onClick={wallet.switchToSepolia}>
-                <AlertTriangle size={14} />
+              <span className="pill warn pill-sepolia">
+                <AlertTriangle size={13} />
                 Wrong network
-              </button>
+              </span>
             )}
             {wallet.account ? (
               <WalletMenu wallet={wallet} />
@@ -165,7 +186,15 @@ export default function Layout({ route, wallet, error, onDismissError, children 
           </div>
         </div>
       </header>
-
+      {wallet.account && !wallet.onSepolia && (
+        <div className="netbar" role="alert">
+          <AlertTriangle size={16} />
+          <span>Your wallet is on the wrong network. Switch to Sepolia to claim, register or mint.</span>
+          <button className="btn sm" onClick={wallet.switchToSepolia}>
+            Switch to Sepolia
+          </button>
+        </div>
+      )}
       <main className="container">
         {error && (
           <div className="alert" role="alert">
@@ -176,7 +205,9 @@ export default function Layout({ route, wallet, error, onDismissError, children 
             </button>
           </div>
         )}
-        {children}
+        <div className="page" key={route}>
+          {children}
+        </div>
       </main>
 
       <footer className="foot">
@@ -184,7 +215,7 @@ export default function Layout({ route, wallet, error, onDismissError, children 
       </footer>
 
       <nav className="tabbar" aria-label="Main">
-        {NAV.map(({ id, label, icon: Icon }) => (
+        {NAV.filter((n) => n.id !== "activity").map(({ id, label, icon: Icon }) => (
           <a
             key={id}
             className={`tab${route === id ? " on" : ""}`}
@@ -196,6 +227,8 @@ export default function Layout({ route, wallet, error, onDismissError, children 
           </a>
         ))}
       </nav>
+      <ToastHost />
+      <ClaimCelebration />
     </>
   );
 }

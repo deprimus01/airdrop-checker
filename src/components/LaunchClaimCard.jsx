@@ -1,9 +1,20 @@
-import { Gift, CheckCircle2, ExternalLink, Loader2 } from "lucide-react";
+import { Gift, CheckCircle2, ExternalLink } from "lucide-react";
 import { Card, Pill, Skeleton } from "./ui";
+import TxSteps from "./TxSteps";
 import { SEPOLIA } from "../constants";
 
 // The original launch airdrop: eligibility, then claim
-export default function LaunchClaimCard({ status, result, claimed, claiming, txHash, onClaim }) {
+export default function LaunchClaimCard({
+  status,
+  result,
+  claimed,
+  claiming,
+  txHash,
+  stamped,
+  tx,
+  error,
+  onClaim,
+}) {
   const loading = status !== "done" || !result;
 
   if (loading) {
@@ -34,6 +45,7 @@ export default function LaunchClaimCard({ status, result, claimed, claiming, txH
     <Card
       title="Launch airdrop"
       icon={Gift}
+      className={`ticket${claimed ? " done" : ""}${stamped && claimed ? " shake" : ""}`}
       action={
         claimed ? (
           <Pill tone="ok" icon={CheckCircle2}>
@@ -44,6 +56,7 @@ export default function LaunchClaimCard({ status, result, claimed, claiming, txH
         )
       }
     >
+      {stamped && claimed && <span className="ring" />}
       <div className="result">
         <div>
           <div className="amount num">{amount} PRM</div>
@@ -51,6 +64,7 @@ export default function LaunchClaimCard({ status, result, claimed, claiming, txH
             {claimed ? "Already in your wallet" : "Available to claim from the airdrop contract"}
           </p>
         </div>
+        {stamped && claimed && <div className="stamp">CLAIMED</div>}
       </div>
 
       {claimed ? (
@@ -67,19 +81,14 @@ export default function LaunchClaimCard({ status, result, claimed, claiming, txH
         )
       ) : (
         <div className="claim-wrap">
-          <button className="btn" onClick={onClaim} disabled={claiming}>
-            {claiming ? (
-              <>
-                <Loader2 size={18} className="spin-icon" />
-                Claiming…
-              </>
-            ) : (
-              <>
-                <Gift size={18} />
-                Claim {amount} PRM
-              </>
-            )}
-          </button>
+          {tx.phase || tx.failedAt ? (
+            <TxSteps tx={tx} message={error} onRetry={onClaim} />
+          ) : (
+            <button className="btn" onClick={onClaim} disabled={claiming}>
+              <Gift size={18} />
+              Claim {amount} PRM
+            </button>
+          )}
         </div>
       )}
     </Card>

@@ -65,7 +65,7 @@ export async function getNftMetadata(tokenId) {
   return { name: json.name, image: ipfsToHttp(json.image) };
 }
 
-export async function mintNft(account) {
+export async function mintNft(account, onSent) {
   const proof = getNftProof(account);
   if (!proof) throw new Error("This wallet is not on the NFT allowlist.");
 
@@ -82,6 +82,7 @@ export async function mintNft(account) {
 
   // 3. Send, wait for it to be mined, then read the token ID from the event
   const tx = await contract.mint(account, proof, { gasLimit });
+  onSent?.(tx.hash);
   const receipt = await tx.wait();
 
   let tokenId = null;

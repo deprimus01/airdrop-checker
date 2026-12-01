@@ -53,6 +53,13 @@ export default function PriceHero({ priceState, stats }) {
         </>
       )}
 
+      <div className="hero-actions" style={{ margin: "14px 0 6px" }}>
+        <a className="btn" href={UNISWAP_SWAP_URL} target="_blank" rel="noreferrer">
+          <ArrowLeftRight size={16} />
+          Swap on Uniswap
+        </a>
+      </div>
+
       {!activityEnabled && (
         <div className="chart-empty">
           <span>Price history is not set up on this deployment.</span>
@@ -70,12 +77,7 @@ export default function PriceHero({ priceState, stats }) {
       )}
       {activityEnabled && activity && !activity.failed && <PriceChart points={activity.history} />}
 
-      <div className="hero-actions">
-        <a className="btn" href={UNISWAP_SWAP_URL} target="_blank" rel="noreferrer">
-          <ArrowLeftRight size={16} />
-          Swap on Uniswap
-        </a>
-      </div>
+      
     </Card>
   );
 }
