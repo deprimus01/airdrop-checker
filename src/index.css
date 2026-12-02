@@ -3177,3 +3177,98 @@ html[data-dir="back"]::view-transition-new(page) {
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
 }
+
+
+/* ---------- Claim pop-up: one main button, quiet links, X to close ---------- */
+
+.pop-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.pop-x:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+
+.pop-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pop-links i {
+  width: 1px;
+  height: 14px;
+  background: var(--border-2);
+}
+
+.pop-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pop-link:hover {
+  color: var(--text);
+}
+
+
+/* ---------- Wallet menu: solid frosted card, dimmed page behind it ---------- */
+
+.menu {
+  background: rgba(15, 21, 38, 0.95);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+}
+
+.menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: rgba(4, 6, 11, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: scrim-in 0.25s ease-out both;
+}
+
+.menu-scrim.out {
+  animation: scrim-out 0.18s ease-in both;
+}
+
+body.menu-open .topbar {
+  z-index: 55;
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scrim-out {
+  to {
+    opacity: 0;
+  }
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   Fuel,
   LayoutDashboard,
@@ -64,6 +65,12 @@ function WalletMenu({ wallet }) {
     };
   }, [open, closeMenu]);
 
+  // While the menu is open, lift the top bar above a dimmed, blurred page
+  useEffect(() => {
+    document.body.classList.toggle("menu-open", open);
+    return () => document.body.classList.remove("menu-open");
+  }, [open]);
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(wallet.account);
@@ -93,6 +100,9 @@ function WalletMenu({ wallet }) {
         <span className="mono">{short(wallet.account)}</span>
         <ChevronDown size={14} />
       </button>
+
+      {open &&
+        createPortal(<div className={`menu-scrim${closing ? " out" : ""}`} aria-hidden="true" />, document.body)}
 
       {open && (
         <div className={`menu${closing ? " out" : ""}`} role="menu">

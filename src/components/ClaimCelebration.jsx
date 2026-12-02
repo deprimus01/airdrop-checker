@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Sparkles, ExternalLink, Lock, ShieldCheck, Share2 } from "lucide-react";
+import { Sparkles, ExternalLink, Lock, ShieldCheck, Share2, X } from "lucide-react";
 import { subscribeCelebrate } from "../utils/celebrate";
 import { burst } from "../utils/confetti";
 import { openShare } from "../utils/shareBus";
@@ -125,6 +125,9 @@ export default function ClaimCelebration() {
       <div className="pop">
         {kind === "claim" && (
           <>
+            <button className="pop-x" onClick={close} aria-label="Close" autoFocus={!canMint}>
+              <X size={16} strokeWidth={2.4} />
+            </button>
             <div className="coin3d" ref={artRef}>
               <img src="/prm-logo.png" alt="" width="96" height="96" />
             </div>
@@ -134,31 +137,33 @@ export default function ClaimCelebration() {
             </div>
             <p className="pop-meta">Sent to {short(item.account)}</p>
             <div className="pop-actions">
-              {canMint ? (
+              {canMint && (
                 <a className="btn" href={routeHref("collect")} onClick={close} autoFocus>
                   <Sparkles size={18} />
                   Mint your Genesis NFT
                 </a>
-              ) : (
-                <button className="btn" onClick={close} autoFocus>
-                  Done
-                </button>
               )}
-              <div className="pop-row">
+              <div className="pop-links">
                 <button
-                  className="btn secondary"
+                  className="pop-link"
                   onClick={() => openShare({ amount: Number(item.amount) || 0, account: item.account })}
                 >
                   <Share2 size={14} />
                   Share
                 </button>
-                {txLink}
+                {item.txHash && <i aria-hidden="true" />}
+                {item.txHash && (
+                  <a
+                    className="pop-link"
+                    href={`${SEPOLIA.blockExplorerUrls[0]}/tx/${item.txHash}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <ExternalLink size={14} />
+                    View transaction
+                  </a>
+                )}
               </div>
-              {canMint && (
-                <button className="btn ghost" onClick={close}>
-                  Done
-                </button>
-              )}
             </div>
           </>
         )}
