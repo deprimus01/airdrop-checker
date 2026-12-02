@@ -20,7 +20,7 @@ export const AIRDROP_ADDRESS = "0x2036ed85651486bb53ca2f4ed1747ed6230ddf1b";
 // preselected. The chain value "sepolia" is not confirmed by Uniswap's docs;
 // if the app opens on the wrong network, fix it here.
 export const UNISWAP_SWAP_URL =
-  "https://app.uniswap.org/swap?chain=sepolia&inputCurrency=ETH&outputCurrency=${TOKEN_ADDRESS}";
+  `https://app.uniswap.org/swap?chain=sepolia&inputCurrency=ETH&outputCurrency=${TOKEN_ADDRESS}`;
 
 // Uniswap v4 PRM/ETH pool (read through StateView)
 export const STATE_VIEW_ADDRESS = "0xe1dd9c3fa50edb962e442f60dfbc432e24537e4c";
