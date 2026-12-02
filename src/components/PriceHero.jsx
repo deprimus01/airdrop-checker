@@ -1,7 +1,8 @@
 import { TrendingUp, RefreshCw, ArrowLeftRight } from "lucide-react";
 import { UNISWAP_SWAP_URL } from "../constants";
 import { formatAmount } from "../utils/format";
-import { Card, Pill, Skeleton } from "./ui";
+import { Card, Pill, Skeleton, ErrorNote } from "./ui";
+import { usePriceFlash } from "../hooks/usePriceFlash";
 import PriceChart from "./PriceChart";
 
 // Percent change from the first to the latest swap, or null
@@ -15,6 +16,7 @@ function changePercent(history) {
 // The main card of the Trade page: live price, price chart and the swap button
 export default function PriceHero({ priceState, stats }) {
   const { price, loading, error, refresh } = priceState;
+  const flash = usePriceFlash(price?.ethPerPrm);
   const { activity, activityEnabled } = stats;
   const change = activity && !activity.failed ? changePercent(activity.history) : null;
 
@@ -30,8 +32,16 @@ export default function PriceHero({ priceState, stats }) {
     >
       {price ? (
         <>
-          <div className="price-now">
+          <div
+            className={`price-now price-flash${flash ? ` ${flash.dir}` : ""}`}
+            key={flash?.id ?? 0}
+          >
             {formatAmount(price.ethPerPrm, 5)} <small>ETH per PRM</small>
+            {flash && (
+              <span className={`price-chip ${flash.dir}`}>
+                {flash.dir === "up" ? "▲" : "▼"} {flash.pct.toFixed(1)}%
+              </span>
+            )}
           </div>
           <div className="row" style={{ justifyContent: "flex-start", marginTop: 8 }}>
             <span className="label">1 ETH = {formatAmount(price.prmPerEth, 5)} PRM</span>
@@ -44,7 +54,7 @@ export default function PriceHero({ priceState, stats }) {
           </div>
         </>
       ) : error ? (
-        <p className="nft-note">The price is unavailable right now.</p>
+        <ErrorNote onRetry={refresh}>The price is unavailable right now.</ErrorNote>
       ) : (
         <>
           <Skeleton width="60%" height={36} />

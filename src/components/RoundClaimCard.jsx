@@ -1,3 +1,5 @@
+import { ErrorNote } from "./ui";
+import { friendlyError } from "../utils/errors";
 import { useState, useEffect } from "react";
 import { celebrate } from "../utils/celebrate";
 import { useTx } from "../hooks/useTx";
@@ -24,6 +26,8 @@ export default function RoundClaimCard({ account }) {
   const [txHashes, setTxHashes] = useState({}); // roundId -> hash
   const [stepsId, setStepsId] = useState(null);
   const tx = useTx();
+  const [reload, setReload] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
 
@@ -45,10 +49,12 @@ export default function RoundClaimCard({ account }) {
         if (cancelled) return;
         setRounds(mine);
         setClaimedIds(claimed);
+        setLoadFailed(false);
       } catch (err) {
         if (cancelled) return;
         setRounds([]);
-        setError(err.shortMessage || err.message);
+        setLoadFailed(true);
+        setError(friendlyError(err));
       }
       if (!cancelled) setLoaded(true);
     }
@@ -57,7 +63,7 @@ export default function RoundClaimCard({ account }) {
     return () => {
       cancelled = true;
     };
-  }, [account]);
+  }, [account, reload]);
 
   async function handleClaim(round) {
     setError("");
@@ -85,7 +91,7 @@ export default function RoundClaimCard({ account }) {
       } else if (err.revert?.name === "InvalidProof") {
         setError("Invalid proof for this round. Please contact the project owner.");
       } else {
-        setError(err.shortMessage || err.message);
+        setError(friendlyError(err));
       }
     }
     
@@ -145,7 +151,13 @@ export default function RoundClaimCard({ account }) {
         </div>
       ))}
 
-      {error && !tx.failedAt && <div className="error">{error}</div>}
+      {error && !tx.failedAt && (
+        loadFailed ? (
+          <ErrorNote onRetry={() => setReload((r) => r + 1)}>{error}</ErrorNote>
+        ) : (
+          <div className="error">{error}</div>
+        )
+      )}
     </div>
   );
 }

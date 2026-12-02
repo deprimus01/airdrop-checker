@@ -1,6 +1,7 @@
-import { Gift, CheckCircle2, ExternalLink } from "lucide-react";
+import { Gift, CheckCircle2, ExternalLink, Share2 } from "lucide-react";
 import { Card, Pill, Skeleton } from "./ui";
 import TxSteps from "./TxSteps";
+import { openShare } from "../utils/shareBus";
 import { SEPOLIA } from "../constants";
 
 // The original launch airdrop: eligibility, then claim
@@ -11,6 +12,7 @@ export default function LaunchClaimCard({
   claiming,
   txHash,
   stamped,
+  account,
   tx,
   error,
   onClaim,
@@ -68,17 +70,26 @@ export default function LaunchClaimCard({
       </div>
 
       {claimed ? (
-        txHash && (
-          <a
-            className="tx-link"
-            href={`${SEPOLIA.blockExplorerUrls[0]}/tx/${txHash}`}
-            target="_blank"
-            rel="noreferrer"
+        <div className="claimed-actions">
+          <button
+            className="btn secondary sm"
+            onClick={() => openShare({ amount: Number(result?.amount) || 0, account })}
           >
-            <ExternalLink size={14} />
-            View transaction
-          </a>
-        )
+            <Share2 size={14} />
+            Share
+          </button>
+          {txHash && (
+            <a
+              className="tx-link"
+              href={`${SEPOLIA.blockExplorerUrls[0]}/tx/${txHash}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <ExternalLink size={14} />
+              View transaction
+            </a>
+          )}
+        </div>
       ) : (
         <div className="claim-wrap">
           {tx.phase || tx.failedAt ? (

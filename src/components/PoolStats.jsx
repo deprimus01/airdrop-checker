@@ -1,6 +1,6 @@
 import { BarChart3, RefreshCw } from "lucide-react";
 import { formatAmount } from "../utils/format";
-import { Card, Stat, Skeleton } from "./ui";
+import { Card, Stat, Skeleton, ErrorNote } from "./ui";
 
 const compact = (value) =>
   Number(value).toLocaleString(undefined, { notation: "compact", maximumFractionDigits: 2 });
@@ -29,7 +29,7 @@ export default function PoolStats({ stats }) {
         </div>
       )}
 
-      {pool?.failed && <p className="price-error nft-note">Could not load the pool.</p>}
+      {pool?.failed && <ErrorNote onRetry={refresh}>Could not load the pool.</ErrorNote>}
 
       {pool && !pool.failed && (
         <div className="stat-grid">
@@ -47,9 +47,9 @@ export default function PoolStats({ stats }) {
       )}
 
       {activityEnabled && activity?.failed && (
-        <p className="nft-note" style={{ marginTop: 12 }}>
-          Volume and swap counts are unavailable right now.
-        </p>
+        <div style={{ marginTop: 12 }}>
+          <ErrorNote onRetry={refresh}>Volume and swap counts are unavailable right now.</ErrorNote>
+        </div>
       )}
     </Card>
   );

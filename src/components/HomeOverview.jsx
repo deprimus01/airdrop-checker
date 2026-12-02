@@ -10,6 +10,9 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { getDashboard } from "../utils/dashboard";
+import { getNftProof } from "../utils/nft";
+import Odometer from "./Odometer";
+import ProgressRing from "./ProgressRing";
 import { routeHref } from "../hooks/useRoute";
 import { Card, Pill, Skeleton, PageHeader } from "./ui";
 import PriceTeaser from "./PriceTeaser";
@@ -108,15 +111,22 @@ function buildStatus(data) {
   return rows;
 }
 
-// How many things the visitor can still do
-function countTodo(data) {
-  let n = 0;
-  if (data.launch?.eligible && !data.launch.claimed) n += 1;
-  if (data.rounds) n += data.rounds.filter((r) => !r.claimed).length;
-  if (data.registration?.phase === "open" && !data.registration.registered) n += 1;
-  if (data.nft && !data.nft.minted) n += 1;
-  if (data.badge && !data.badge.owned && data.launch?.claimed) n += 1;
-  return n;
+// Everything this wallet can do, and whether it is done. Connecting counts as
+// the first task. Tasks that do not apply to the wallet are left out.
+function getTasks(data, account) {
+  const tasks = [{ id: "connect", done: true }];
+  if (data.launch?.eligible) tasks.push({ id: "claim", done: data.launch.claimed });
+  (data.rounds || []).forEach((r, i) => tasks.push({ id: `round${i}`, done: r.claimed }));
+  if (data.registration && (data.registration.registered || data.registration.phase === "open")) {
+    tasks.push({ id: "register", done: data.registration.registered });
+  }
+  if (data.nft && (data.nft.minted || getNftProof(account))) {
+    tasks.push({ id: "nft", done: data.nft.minted });
+  }
+  if (data.badge && (data.badge.owned || data.launch?.eligible)) {
+    tasks.push({ id: "badge", done: data.badge.owned });
+  }
+  return tasks;
 }
 
 // The one button the hero leads with
@@ -158,7 +168,9 @@ export default function HomeOverview({ account }) {
     setRefreshKey((k) => k + 1);
   }
 
-  const todo = ready ? countTodo(data) : 0;
+  const tasks = ready ? getTasks(data, account) : [];
+  const done = tasks.filter((t) => t.done).length;
+  const todo = tasks.length - done;
   const action = ready ? primaryAction(data) : { to: "claim", icon: Gift, label: "Claim" };
   const ActionIcon = action.icon;
   const subtitle = !ready
@@ -169,7 +181,11 @@ export default function HomeOverview({ account }) {
 
   return (
     <>
-    <PageHeader title="Overview" subtitle={subtitle} />
+    <PageHeader
+      title="Overview"
+      subtitle={subtitle}
+      action={tasks.length > 1 ? <ProgressRing done={done} total={tasks.length} /> : null}
+    />
     <div className="stack" style={{ gap: 16 }}>
       <section className="hero">
         <div className="hero-top">
@@ -177,7 +193,7 @@ export default function HomeOverview({ account }) {
             <div className="eyebrow">PRM balance</div>
             {ready ? (
               <div className="balance num">
-                {data.prm !== null ? fmt(data.prm, 2) : "–"}
+                {data.prm !== null ? <Odometer value={fmt(data.prm, 2)} /> : "–"}
                 <small>PRM</small>
               </div>
             ) : (

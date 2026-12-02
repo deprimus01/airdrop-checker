@@ -1,3 +1,5 @@
+import { ErrorNote } from "./ui";
+import { friendlyError } from "../utils/errors";
 import { useState, useEffect } from "react";
 import { celebrate } from "../utils/celebrate";
 import { useTx } from "../hooks/useTx";
@@ -18,11 +20,14 @@ import {
 import { BADGE_ADDRESS } from "../constants";
 
 // `claimed` is true once this wallet has claimed PRM from the airdrop contract
+const LOAD_ERROR = "Could not read the badge contract.";
+
 export default function BadgeSection({ account, claimed, onState }) {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState({ supply: 0, owned: false });
   const [badge, setBadge] = useState(null); // { tokenId, name, image }
   const tx = useTx();
+  const [reload, setReload] = useState(0);
   const [txHash, setTxHash] = useState("");
   const [error, setError] = useState("");
 
@@ -55,7 +60,7 @@ export default function BadgeSection({ account, claimed, onState }) {
           if (!cancelled && tokenId) await showBadge(tokenId);
         }
       } catch {
-        if (!cancelled) setError("Could not read the badge contract.");
+        if (!cancelled) setError(LOAD_ERROR);
       }
       if (!cancelled) setLoading(false);
     })();
@@ -63,7 +68,7 @@ export default function BadgeSection({ account, claimed, onState }) {
     return () => {
       cancelled = true;
     };
-  }, [account]);
+  }, [account, reload]);
 
   useEffect(() => {
     if (!loading) onState?.(status.owned);
@@ -89,7 +94,7 @@ export default function BadgeSection({ account, claimed, onState }) {
       } else if (err.revert?.name === "NotClaimed") {
         setError("This wallet has not claimed PRM from the airdrop yet.");
       } else {
-        setError(err.shortMessage || err.message);
+        setError(friendlyError(err));
       }
     }
     
@@ -167,7 +172,13 @@ export default function BadgeSection({ account, claimed, onState }) {
         </div>
       )}
 
-      {error && !tx.failedAt && <div className="error">{error}</div>}
+      {error && !tx.failedAt && (
+        error === LOAD_ERROR ? (
+          <ErrorNote onRetry={() => setReload((r) => r + 1)}>{error}</ErrorNote>
+        ) : (
+          <div className="error">{error}</div>
+        )
+      )}
     </div>
   );
 }

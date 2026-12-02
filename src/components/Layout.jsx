@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
+  Fuel,
   LayoutDashboard,
   Gift,
   Sparkles,
@@ -14,10 +15,11 @@ import {
   LogOut,
   AlertTriangle,
 } from "lucide-react";
-import { SEPOLIA } from "../constants";
+import { SEPOLIA, FAUCET_URL } from "../constants";
 import { toast } from "../utils/toast";
 import { ToastHost } from "./ui";
 import ClaimCelebration from "./ClaimCelebration";
+import ShareSheetHost from "./ShareSheet";
 import { routeHref } from "../hooks/useRoute";
 
 const NAV = [
@@ -30,19 +32,29 @@ const NAV = [
 
 const short = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
-// The connected wallet as a chip with a small menu
+// The connected wallet as a chip. The menu grows out of the chip and its
+// items fade in one by one.
 function WalletMenu({ wallet }) {
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef(null);
+
+  const closeMenu = useCallback(() => {
+    setClosing(true);
+    setTimeout(() => {
+      setOpen(false);
+      setClosing(false);
+    }, 180);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
     function onDown(event) {
-      if (ref.current && !ref.current.contains(event.target)) setOpen(false);
+      if (ref.current && !ref.current.contains(event.target)) closeMenu();
     }
     function onKey(event) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") closeMenu();
     }
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
@@ -50,7 +62,7 @@ function WalletMenu({ wallet }) {
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, closeMenu]);
 
   async function copy() {
     try {
@@ -63,11 +75,17 @@ function WalletMenu({ wallet }) {
     }
   }
 
+  function toggle() {
+    if (closing) return;
+    if (open) closeMenu();
+    else setOpen(true);
+  }
+
   return (
     <div className="menu-wrap" ref={ref}>
       <button
         className="wallet-chip"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         aria-haspopup="menu"
         aria-expanded={open}
       >
@@ -77,27 +95,41 @@ function WalletMenu({ wallet }) {
       </button>
 
       {open && (
-        <div className="menu" role="menu">
+        <div className={`menu${closing ? " out" : ""}`} role="menu">
+          <div className="menu-card">
+            <div className="menu-av">
+              <img src="/prm-logo.png" alt="" width="44" height="44" />
+            </div>
+            <div>
+              <div className="menu-addr">{short(wallet.account)}</div>
+              <div className={`menu-net${wallet.onSepolia ? "" : " bad"}`}>
+                ● {wallet.onSepolia ? "Sepolia" : "Wrong network"}
+              </div>
+            </div>
+          </div>
           <a
             className="menu-item"
+            style={{ "--i": 1 }}
             role="menuitem"
             href={routeHref("activity")}
-            onClick={() => setOpen(false)}
+            onClick={closeMenu}
           >
             <History size={16} />
             Activity
           </a>
           <div className="menu-sep" />
-          <button className="menu-item" role="menuitem" onClick={copy}>
+          <button className="menu-item" style={{ "--i": 2 }} role="menuitem" onClick={copy}>
             {copied ? <Check size={16} className="icon-ok" /> : <Copy size={16} />}
             {copied ? "Copied" : "Copy address"}
           </button>
           <a
             className="menu-item"
+            style={{ "--i": 3 }}
             role="menuitem"
             href={`${SEPOLIA.blockExplorerUrls[0]}/address/${wallet.account}`}
             target="_blank"
             rel="noreferrer"
+            onClick={closeMenu}
           >
             <ExternalLink size={16} />
             View on Etherscan
@@ -105,9 +137,10 @@ function WalletMenu({ wallet }) {
           <div className="menu-sep" />
           <button
             className="menu-item"
+            style={{ "--i": 4 }}
             role="menuitem"
             onClick={() => {
-              setOpen(false);
+              closeMenu();
               wallet.switchWallet();
             }}
           >
@@ -115,10 +148,11 @@ function WalletMenu({ wallet }) {
             Switch wallet
           </button>
           <button
-            className="menu-item"
+            className="menu-item danger"
+            style={{ "--i": 5 }}
             role="menuitem"
             onClick={() => {
-              setOpen(false);
+              closeMenu();
               wallet.disconnect();
             }}
           >
@@ -131,8 +165,15 @@ function WalletMenu({ wallet }) {
   );
 }
 
-// App shell: top bar with navigation on desktop, bottom tab bar on phones.
-export default function Layout({ route, wallet, error, onDismissError, children }) {
+export default function Layout({
+  route,
+  wallet,
+  error,
+  onDismissError,
+  onShowIntro,
+  lowGas,
+  children,
+}) {
   useEffect(() => {
     const item = NAV.find((n) => n.id === route);
     document.title = `${item ? item.label : "Home"} · Primus-dApp`;
@@ -195,6 +236,15 @@ export default function Layout({ route, wallet, error, onDismissError, children 
           </button>
         </div>
       )}
+      {lowGas && (
+        <div className="netbar" role="status">
+          <Fuel size={16} />
+          <span>You are low on Sepolia ETH. You need a little to pay for gas on every transaction.</span>
+          <a className="btn sm" href={FAUCET_URL} target="_blank" rel="noreferrer">
+            Get free Sepolia ETH
+          </a>
+        </div>
+      )}
       <main className="container">
         {error && (
           <div className="alert" role="alert">
@@ -211,7 +261,10 @@ export default function Layout({ route, wallet, error, onDismissError, children 
       </main>
 
       <footer className="foot">
-        Primus dApp · Sepolia test network only · tokens have no real value
+        Primus dApp · Sepolia test network only · tokens have no real value ·{" "}
+        <button className="foot-link" onClick={onShowIntro}>
+          How it works
+        </button>
       </footer>
 
       <nav className="tabbar" aria-label="Main">
@@ -229,6 +282,7 @@ export default function Layout({ route, wallet, error, onDismissError, children 
       </nav>
       <ToastHost />
       <ClaimCelebration />
+      <ShareSheetHost />
     </>
   );
 }

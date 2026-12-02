@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { ArrowLeftRight, ExternalLink } from "lucide-react";
 import { SEPOLIA } from "../constants";
 import { formatAmount, timeAgo } from "../utils/format";
-import { Card, Skeleton } from "./ui";
+import { Card, Skeleton, ErrorNote } from "./ui";
 
 function swapTitle(swap) {
   if (swap.side === "buy") return `Bought ${formatAmount(swap.prm)} PRM`;
@@ -12,6 +13,23 @@ function swapTitle(swap) {
 // The pool's latest swaps, from the history service
 export default function RecentSwaps({ stats }) {
   const { activity, activityEnabled } = stats;
+
+  // Remember which swaps the previous load had, so swaps that arrive later
+  // slide in. The very first load animates nothing.
+  const [seen, setSeen] = useState({ source: null, prev: null, current: null });
+  if (activity !== seen.source) {
+    if (activity && !activity.failed) {
+      setSeen({
+        source: activity,
+        prev: seen.current,
+        current: new Set(activity.recent.map((s) => s.hash)),
+      });
+    } else {
+      setSeen({ ...seen, source: activity });
+    }
+  }
+  const isFresh = (hash) => Boolean(seen.prev) && !seen.prev.has(hash);
+
   if (!activityEnabled) return null;
 
   return (
@@ -29,7 +47,9 @@ export default function RecentSwaps({ stats }) {
         </div>
       )}
 
-      {activity?.failed && <p className="nft-note">Swaps are unavailable right now.</p>}
+      {activity?.failed && (
+        <ErrorNote onRetry={stats.refresh}>Swaps are unavailable right now.</ErrorNote>
+      )}
 
       {activity && !activity.failed && activity.recent.length === 0 && (
         <p className="nft-note">No swaps yet. Be the first to trade PRM.</p>
@@ -38,7 +58,7 @@ export default function RecentSwaps({ stats }) {
       {activity && !activity.failed && activity.recent.length > 0 && (
         <div className="list">
           {activity.recent.slice(0, 6).map((swap) => (
-            <div className="list-item" key={swap.hash}>
+            <div className={`list-item${isFresh(swap.hash) ? " fresh" : ""}`} key={swap.hash}>
               <span className={`ico ${swap.side === "sell" ? "accent" : "brand"}`}>
                 <ArrowLeftRight size={18} />
               </span>

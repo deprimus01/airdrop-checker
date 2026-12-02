@@ -1,3 +1,4 @@
+import { friendlyError } from "../utils/errors";
 import { useState } from "react";
 import { getAddress } from "ethers";
 import { Coins, CheckCircle2, Copy, Check, ChevronDown } from "lucide-react";
@@ -45,7 +46,7 @@ export default function AddTokenButton({ canAdd }) {
       if (err.code === 4001) {
         setError("You dismissed the request.");
       } else {
-        setError(err.shortMessage || err.message);
+        setError(friendlyError(err));
         setShowManual(true);
       }
     }

@@ -33,3 +33,10 @@ export const BADGE_ADDRESS = "0x867816bc5107463f16e92073de5d418daa8087b0";
 
 // Gateway used to show IPFS images in the app
 export const IPFS_GATEWAY = "https://gateway.pinata.cloud/ipfs/";
+
+// Free test ETH for gas. Alchemy's faucet may ask for a free account; other
+// options are the Google Cloud Web3 faucet and the Chainlink faucet.
+export const FAUCET_URL = "https://www.alchemy.com/faucets/ethereum-sepolia";
+
+// Below this much Sepolia ETH, the "get gas" prompt shows
+export const LOW_GAS_ETH = 0.001;

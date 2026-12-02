@@ -1,3 +1,5 @@
+import { ErrorNote } from "./ui";
+import { friendlyError } from "../utils/errors";
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "../utils/toast";
 import {
@@ -27,13 +29,16 @@ export default function RegistrationCard({ account }) {
   const [loaded, setLoaded] = useState(false);
   const [registering, setRegistering] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setRound(await fetchRegistrationInfo(account));
       setError("");
+      setLoadFailed(false);
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err, err.message));
+      setLoadFailed(true);
     }
     setLoaded(true);
   }, [account]);
@@ -55,7 +60,7 @@ export default function RegistrationCard({ account }) {
       toast.ok("You are registered");
       await load();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err, err.message));
       // Already registered or round state changed: refresh what we show
       if (["already_registered", "round_full", "closed"].includes(err.code)) {
         await load();
@@ -171,7 +176,7 @@ export default function RegistrationCard({ account }) {
         </>
       )}
 
-      {error && <div className="error">{error}</div>}
+      {error && (loadFailed ? <ErrorNote onRetry={load}>{error}</ErrorNote> : <div className="error">{error}</div>)}
     </div>
   );
 }

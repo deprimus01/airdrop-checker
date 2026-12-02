@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Sparkles, ExternalLink, Lock, ShieldCheck } from "lucide-react";
+import { Sparkles, ExternalLink, Lock, ShieldCheck, Share2 } from "lucide-react";
 import { subscribeCelebrate } from "../utils/celebrate";
 import { burst } from "../utils/confetti";
+import { openShare } from "../utils/shareBus";
 import { getNftProof, getNftStatus } from "../utils/nft";
 import { routeHref } from "../hooks/useRoute";
 import { SEPOLIA } from "../constants";
@@ -143,15 +144,20 @@ export default function ClaimCelebration() {
                   Done
                 </button>
               )}
-              {(txLink || canMint) && (
-                <div className="pop-row">
-                  {txLink}
-                  {canMint && (
-                    <button className="btn secondary" onClick={close}>
-                      Done
-                    </button>
-                  )}
-                </div>
+              <div className="pop-row">
+                <button
+                  className="btn secondary"
+                  onClick={() => openShare({ amount: Number(item.amount) || 0, account: item.account })}
+                >
+                  <Share2 size={14} />
+                  Share
+                </button>
+                {txLink}
+              </div>
+              {canMint && (
+                <button className="btn ghost" onClick={close}>
+                  Done
+                </button>
               )}
             </div>
           </>

@@ -1,3 +1,5 @@
+import { ErrorNote } from "./ui";
+import { friendlyError } from "../utils/errors";
 import { useState, useEffect } from "react";
 import { celebrate } from "../utils/celebrate";
 import { useTx } from "../hooks/useTx";
@@ -12,12 +14,15 @@ import {
 } from "../utils/nft";
 import { NFT_ADDRESS } from "../constants";
 
+const LOAD_ERROR = "Could not read the NFT contract.";
+
 export default function NftSection({ account, onState }) {
   const [loading, setLoading] = useState(true);
   const [allowed, setAllowed] = useState(false);
   const [status, setStatus] = useState({ supply: 0, max: 0, minted: false });
   const [nft, setNft] = useState(null); // { tokenId, name, image }
   const tx = useTx();
+  const [reload, setReload] = useState(0);
   const [txHash, setTxHash] = useState("");
   const [error, setError] = useState("");
 
@@ -55,7 +60,7 @@ export default function NftSection({ account, onState }) {
           if (!cancelled && tokenId) await showNft(tokenId);
         }
       } catch {
-        if (!cancelled) setError("Could not read the NFT contract.");
+        if (!cancelled) setError(LOAD_ERROR);
       }
       if (!cancelled) setLoading(false);
     })();
@@ -63,7 +68,7 @@ export default function NftSection({ account, onState }) {
     return () => {
       cancelled = true;
     };
-  }, [account]);
+  }, [account, reload]);
 
   useEffect(() => {
     if (!loading) onState?.(status.minted);
@@ -96,7 +101,7 @@ export default function NftSection({ account, onState }) {
       } else if (err.revert?.name === "SoldOut") {
         setError("The collection is sold out.");
       } else {
-        setError(err.shortMessage || err.message);
+        setError(friendlyError(err));
       }
     }
     
@@ -172,7 +177,13 @@ export default function NftSection({ account, onState }) {
         </div>
       )}
 
-      {error && !tx.failedAt && <div className="error">{error}</div>}
+      {error && !tx.failedAt && (
+        error === LOAD_ERROR ? (
+          <ErrorNote onRetry={() => setReload((r) => r + 1)}>{error}</ErrorNote>
+        ) : (
+          <div className="error">{error}</div>
+        )
+      )}
     </div>
   );
 }

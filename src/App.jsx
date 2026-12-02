@@ -1,17 +1,22 @@
-import { useState, useEffect } from "react";
+import { Skeleton } from "./components/ui";
+import { friendlyError } from "./utils/errors";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { BrowserProvider } from "ethers";
 import { checkEligibility } from "./utils/checkEligibility";
 import { hasClaimed, claimTokens } from "./utils/airdrop";
-import { SEPOLIA } from "./constants";
+import { SEPOLIA, LOW_GAS_ETH } from "./constants";
+import { useGasBalance } from "./hooks/useGasBalance";
 import { celebrate } from "./utils/celebrate";
 import { useTx } from "./hooks/useTx";
+import { hasSeenIntro, markIntroSeen } from "./utils/intro";
+import IntroStory from "./components/IntroStory";
 import { useRoute } from "./hooks/useRoute";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
-import ClaimPage from "./pages/ClaimPage";
-import CollectPage from "./pages/CollectPage";
-import TradePage from "./pages/TradePage";
-import ActivityPage from "./pages/ActivityPage";
+const ClaimPage = lazy(() => import("./pages/ClaimPage"));
+const CollectPage = lazy(() => import("./pages/CollectPage"));
+const TradePage = lazy(() => import("./pages/TradePage"));
+const ActivityPage = lazy(() => import("./pages/ActivityPage"));
 
 const DISCONNECT_KEY = "manuallyDisconnected";
 
@@ -33,6 +38,17 @@ function writeFlag(value) {
   }
 }
 
+// Shown for a moment while a page loads for the first time
+function PageFallback() {
+  return (
+    <div className="stack" aria-busy="true">
+      <Skeleton width="40%" height={30} />
+      <Skeleton width="100%" height={120} />
+      <Skeleton width="100%" height={120} />
+    </div>
+  );
+}
+
 export default function App() {
   const route = useRoute();
   const [account, setAccount] = useState(null);
@@ -44,11 +60,13 @@ export default function App() {
   const [claiming, setClaiming] = useState(false);
   const [claimError, setClaimError] = useState("");
   const claimTx = useTx();
+  const [introOpen, setIntroOpen] = useState(false);
   const [txHash, setTxHash] = useState("");
   const [stampedFor, setStampedFor] = useState("");
 
   const hasWallet = Boolean(window.ethereum);
   const onSepolia = chainId?.toLowerCase() === SEPOLIA.chainId;
+  const gasEth = useGasBalance(account, onSepolia);
 
   async function connectWallet() {
     setError("");
@@ -64,7 +82,7 @@ export default function App() {
       } else if (err.code === -32002) {
         setError("A MetaMask request is already open. Check your wallet.");
       } else {
-        setError(err.shortMessage || err.message);
+        setError(friendlyError(err));
       }
     }
   }
@@ -84,7 +102,7 @@ export default function App() {
       if (err.code === 4001) {
         setError("You cancelled the wallet switch.");
       } else {
-        setError(err.message);
+        setError(friendlyError(err, err.message));
       }
     }
   }
@@ -110,12 +128,12 @@ export default function App() {
             params: [SEPOLIA],
           });
         } catch (addErr) {
-          setError(addErr.message);
+          setError(friendlyError(addErr, addErr.message));
         }
       } else if (err.code === 4001) {
         setError("You cancelled the network switch.");
       } else {
-        setError(err.message);
+        setError(friendlyError(err, err.message));
       }
     }
   }
@@ -144,7 +162,7 @@ export default function App() {
           "Invalid proof. The allowlist may not match the deployed contract.",
         );
       } else {
-        setClaimError(err.shortMessage || err.message);
+        setClaimError(friendlyError(err));
       }
     }
     setClaiming(false);
@@ -171,7 +189,7 @@ export default function App() {
     window.ethereum
       .request({ method: "eth_chainId" })
       .then(setChainId)
-      .catch((err) => setError(err.message));
+      .catch((err) => setError(friendlyError(err, err.message)));
   }, [account]);
 
   // Check eligibility, then ask the contract if this wallet already claimed
@@ -235,6 +253,34 @@ export default function App() {
     };
   }, []);
 
+  // The intro opens for visitors who have never connected a wallet. Giving the
+  // wallet a moment to reconnect first means returning visitors never see it.
+  useEffect(() => {
+    if (account) {
+      markIntroSeen();
+      return;
+    }
+    if (hasSeenIntro()) return;
+    const timer = setTimeout(() => setIntroOpen(true), 900);
+    return () => clearTimeout(timer);
+  }, [account]);
+
+  // Fetch the other pages quietly once the app is idle, so tapping a tab is instant
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      import("./pages/ClaimPage");
+      import("./pages/CollectPage");
+      import("./pages/TradePage");
+      import("./pages/ActivityPage");
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  function closeIntro() {
+    markIntroSeen();
+    setIntroOpen(false);
+  }
+
   const wallet = {
     hasWallet,
     account,
@@ -251,6 +297,7 @@ export default function App() {
     claimed,
     claiming,
     txHash,
+    account,
     stamped: stampedFor === account,
     tx: claimTx,
     error: claimError,
@@ -258,17 +305,30 @@ export default function App() {
   };
 
   return (
+    <>
     <Layout
       route={route}
       wallet={wallet}
       error={error}
       onDismissError={() => setError("")}
+      onShowIntro={() => setIntroOpen(true)}
+      lowGas={Boolean(account) && onSepolia && gasEth !== null && gasEth < LOW_GAS_ETH}
     >
-      {route === "home" && <HomePage wallet={wallet} claim={claim} />}
+      <Suspense fallback={<PageFallback />}>
+        {route === "home" && <HomePage wallet={wallet} claim={claim} />}
       {route === "claim" && <ClaimPage wallet={wallet} claim={claim} />}
       {route === "collect" && <CollectPage wallet={wallet} claim={claim} />}
       {route === "trade" && <TradePage wallet={wallet} />}
       {route === "activity" && <ActivityPage wallet={wallet} />}
+      </Suspense>
     </Layout>
+    <IntroStory
+      open={introOpen}
+      hasWallet={hasWallet}
+      connected={Boolean(account)}
+      onConnect={connectWallet}
+      onClose={closeIntro}
+    />
+    </>
   );
 }

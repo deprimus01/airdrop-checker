@@ -75,6 +75,20 @@ export function EmptyState({ icon: Icon, tone = "brand", title, text, action }) 
 
 // Shows its children only when a wallet is connected on Sepolia. Otherwise it
 // shows the one step the visitor needs next.
+// A calm note for something that failed to load, with an optional retry button
+export function ErrorNote({ children, onRetry }) {
+  return (
+    <div className="error-note" role="alert">
+      <span>{children}</span>
+      {onRetry && (
+        <button className="btn secondary sm" onClick={onRetry}>
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+
 // Short message at the bottom of the screen, fed by utils/toast.js
 export function ToastHost() {
   const [item, setItem] = useState(null);

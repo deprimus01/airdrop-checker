@@ -1,3 +1,4 @@
+import { friendlyError } from "../utils/errors";
 import { useState, useEffect, useCallback } from "react";
 import { getPoolPrice } from "../utils/price";
 
@@ -17,7 +18,7 @@ export function usePoolPrice(intervalMs = 20000) {
         })
         .catch((err) => {
           if (!cancelled) {
-            setState((s) => ({ ...s, loading: false, error: err.shortMessage || err.message }));
+            setState((s) => ({ ...s, loading: false, error: friendlyError(err) }));
           }
         });
     }
