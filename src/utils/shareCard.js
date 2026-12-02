@@ -2,7 +2,7 @@
 // use) onto a canvas, entirely in the browser. Nothing is uploaded.
 const W = 1200;
 const H = 628;
-const PIXEL = '"Pixelify Sans Variable"';
+const PIXEL = '"Pixel Mixed"';
 
 // Confetti: x, y (in a 600 x 314 layout), kind
 const CONFETTI = [
