@@ -1492,7 +1492,6 @@ a.list-item:hover .list-title {
   border-color: var(--brand);
   box-shadow:
     0 10px 34px rgba(0, 0, 0, 0.4),
-    0 0 18px rgba(25, 230, 140, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
@@ -1500,7 +1499,6 @@ a.list-item:hover .list-title {
   border-color: var(--danger);
   box-shadow:
     0 10px 34px rgba(0, 0, 0, 0.4),
-    0 0 18px rgba(255, 122, 133, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
@@ -1527,7 +1525,6 @@ a.list-item:hover .list-title {
   border: 2px dashed currentColor;
   border-radius: 50%;
   opacity: 0.9;
-  animation: coin-turn 8s linear infinite;
 }
 
 .toast.ok .toast-coin {
@@ -3156,4 +3153,27 @@ html[data-dir="back"]::view-transition-new(page) {
   .share-act {
     animation: none;
   }
+}
+
+
+/* ---------- Frosted glass: top bar, tab bar, wrong-network bar ---------- */
+
+.topbar {
+  background: rgba(9, 12, 19, 0.82);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.tabbar {
+  background: rgba(13, 17, 27, 0.86);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.netbar {
+  background:
+    linear-gradient(var(--warn-soft), var(--warn-soft)),
+    rgba(13, 17, 27, 0.84);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
 }
