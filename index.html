@@ -7,6 +7,15 @@
     <meta name="theme-color" content="#090C13" />
     <meta name="description" content="Primus dApp: check your airdrop, claim PRM, mint collectibles and trade on Uniswap. Sepolia testnet only." />
     <title>Primus dApp</title>
+    <script>
+      // Apply the saved theme before the first paint so there is no flash.
+      try {
+        if (localStorage.getItem("prm-theme") === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#F3F6FB");
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

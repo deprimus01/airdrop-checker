@@ -131,7 +131,7 @@ export default function PriceChart({ points }) {
               x2={width - PAD.right}
               y1={y(v)}
               y2={y(v)}
-              stroke="#1f2842"
+              style={{ stroke: "var(--border)" }}
               strokeDasharray="4 6"
             />
             <text x={PAD.left + 2} y={y(v) - 6} fill="#7c86a0" fontSize="11" fontFamily="var(--font-mono)">
@@ -155,7 +155,7 @@ export default function PriceChart({ points }) {
         {shown.length <= 40 && (
           <g className="ch-dots">
             {shown.map((p, i) => (
-              <circle key={i} cx={x(i)} cy={y(p.ethPerPrm)} r="3" fill="#0d111b" stroke="#19e68c" strokeWidth="1.5" />
+              <circle key={i} cx={x(i)} cy={y(p.ethPerPrm)} r="3" style={{ fill: "var(--bg-2)" }} stroke="#19e68c" strokeWidth="1.5" />
             ))}
           </g>
         )}
@@ -177,11 +177,11 @@ export default function PriceChart({ points }) {
               x2={x(hoverIndex)}
               y1={PAD.top}
               y2={baseline}
-              stroke="#a3acc2"
+              style={{ stroke: "var(--text-2)" }}
               strokeWidth="1"
               strokeDasharray="3 3"
             />
-            <circle cx={x(hoverIndex)} cy={y(active.ethPerPrm)} r="5.5" fill="#19e68c" stroke="#090c13" strokeWidth="2" />
+            <circle cx={x(hoverIndex)} cy={y(active.ethPerPrm)} r="5.5" fill="#19e68c" style={{ stroke: "var(--bg)" }} strokeWidth="2" />
           </g>
         )}
       </svg>

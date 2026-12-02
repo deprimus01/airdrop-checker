@@ -15,9 +15,12 @@ import {
   RefreshCw,
   LogOut,
   AlertTriangle,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { SEPOLIA, FAUCET_URL } from "../constants";
 import { toast } from "../utils/toast";
+import { getTheme, setTheme } from "../utils/theme";
 import { ToastHost } from "./ui";
 import ClaimCelebration from "./ClaimCelebration";
 import ShareSheetHost from "./ShareSheet";
@@ -39,6 +42,7 @@ function WalletMenu({ wallet }) {
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [theme, setThemeState] = useState(getTheme);
   const ref = useRef(null);
 
   const closeMenu = useCallback(() => {
@@ -70,6 +74,12 @@ function WalletMenu({ wallet }) {
     document.body.classList.toggle("menu-open", open);
     return () => document.body.classList.remove("menu-open");
   }, [open]);
+
+  function toggleTheme() {
+    const next = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    setThemeState(next);
+  }
 
   async function copy() {
     try {
@@ -148,6 +158,18 @@ function WalletMenu({ wallet }) {
           <button
             className="menu-item"
             style={{ "--i": 4 }}
+            role="menuitemcheckbox"
+            aria-checked={theme === "light"}
+            onClick={toggleTheme}
+          >
+            {theme === "light" ? <Sun size={16} /> : <Moon size={16} />}
+            Light mode
+            <span className={`switch${theme === "light" ? " on" : ""}`} aria-hidden="true" />
+          </button>
+          <div className="menu-sep" />
+          <button
+            className="menu-item"
+            style={{ "--i": 5 }}
             role="menuitem"
             onClick={() => {
               closeMenu();
@@ -159,7 +181,7 @@ function WalletMenu({ wallet }) {
           </button>
           <button
             className="menu-item danger"
-            style={{ "--i": 5 }}
+            style={{ "--i": 6 }}
             role="menuitem"
             onClick={() => {
               closeMenu();
