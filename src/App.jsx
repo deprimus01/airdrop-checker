@@ -244,12 +244,39 @@ export default function App() {
       setChainId(newChainId);
     }
 
-    window.ethereum.on("accountsChanged", handleAccountsChanged);
-    window.ethereum.on("chainChanged", handleChainChanged);
+    // Brave and some wallet extensions wrap window.ethereum in a Proxy, and
+    // reading .on can throw there. If that happens, poll instead of crashing.
+    let unsubscribe = null;
+    let timer = null;
+
+    try {
+      const eth = window.ethereum;
+      eth.on("accountsChanged", handleAccountsChanged);
+      eth.on("chainChanged", handleChainChanged);
+      unsubscribe = () => {
+        try {
+          eth.removeListener("accountsChanged", handleAccountsChanged);
+          eth.removeListener("chainChanged", handleChainChanged);
+        } catch {
+          // Nothing to clean up
+        }
+      };
+    } catch {
+      timer = setInterval(async () => {
+        try {
+          const accounts = await window.ethereum.request({ method: "eth_accounts" });
+          handleAccountsChanged(accounts);
+          const id = await window.ethereum.request({ method: "eth_chainId" });
+          handleChainChanged(id);
+        } catch {
+          // Try again on the next tick
+        }
+      }, 3000);
+    }
 
     return () => {
-      window.ethereum.removeListener("accountsChanged", handleAccountsChanged);
-      window.ethereum.removeListener("chainChanged", handleChainChanged);
+      if (unsubscribe) unsubscribe();
+      if (timer) clearInterval(timer);
     };
   }, []);
 
