@@ -36,7 +36,7 @@ The first version read `Minted` events from a deploy block. Public RPCs limit `e
 `badge.png` was missing from the Pinata images folder because the local file was named `bagde.png`. The badge image was uploaded as a single file and `badge.json` references it as `ipfs://<CID>` with no filename. `badgeURI_` must be `ipfs://<CID>`, never an `https://` gateway link and never `ipfs://https://...`.
 
 ## 12. Registration: Supabase with PostgreSQL, signature-based
-Users sign a free message, so registration works with zero ETH. Chosen settings: round 1 opens 25 Nov 2026 00:00 UTC and closes 25 Dec 2026 23:59:59 UTC (UTC assumed), flat 5,000 PRM per wallet (changed from 10,000), cap 100 wallets (500,000 PRM). Window, amount and cap live in a `rounds` row and can be edited without redeploying.
+Users sign a free message, so registration works with zero ETH. Chosen settings: round 1 opens 25 Nov 2026 00:00 UTC and closes 10 Dec 2026 23:59:59 UTC (UTC assumed), flat 5,000 PRM per wallet (changed from 10,000), cap 100 wallets (500,000 PRM). Window, amount and cap live in a `rounds` row and can be edited without redeploying.
 
 ## 13. Registration goes through Edge Functions only
 The tables have row level security and no policies, so the browser can read and write nothing directly. The server rebuilds the signed message instead of parsing a client string. A database function locks the round row and does every check in one transaction, so concurrent requests cannot overfill the cap. The browser needs only `VITE_SUPABASE_URL`; no anon key and no secret key in the frontend.
@@ -87,4 +87,20 @@ The single long page was replaced by five pages (Home, Claim, Collect, Trade, Ac
 ## 26. Design system
 
 One stylesheet (`src/index.css`) with CSS variables for colour, radius and fonts. PRM green is the main accent (primary buttons, positive states, the chart), indigo is the second accent (secondary actions, links, informational states), amber means warning and red means error. Typography: Space Grotesk for headings and big numbers, Inter for text, JetBrains Mono for addresses, all self-hosted so no third-party font request is made. The PRM logo is the brand mark in the header, the favicon and the balance card. The price chart is a hand-written SVG component (no chart library), so it adds no dependency.
+
+## 27. Phase 6 route: staking with a voting receipt, then governance
+
+Staking comes first, built as the foundation for governance: staking mints a non-transferable voting receipt (sPRM, ERC20Votes with a timestamp clock), so a governor can read voting power at past moments, which plain PRM cannot provide. Rewards are paid from a pool the owner funds in PRM. Full design, parameters and limits in `PHASE6_DESIGN.md`.
+
+## 28. Tests for contracts run in a separate Hardhat folder
+
+Contracts stay in `contracts/` so Remix can open them. `contracts-dev/` holds the Hardhat setup and tests, copies the contracts in before each run, and compiles with the `solc` npm package (JavaScript), so no compiler download is needed. It has its own `package.json`, so the app's dependencies are unaffected. A contract is tested here before it is deployed, because deployed contracts cannot be changed.
+
+## 29. Round 1 now closes on 10 Dec 2026
+
+On 3 Dec 2026 the close date moved from 25 Dec to 10 Dec 2026 (23:59:59 UTC) by editing `closes_at` on the Round 1 row. The date lives in the database, so no code change or redeploy was needed. The first migration still shows 25 Dec because it is a record of the original insert and was already applied. The Phase 6 reward pool (50,000 PRM over 90 days) is unchanged.
+
+## 30. Staking page: exact approvals, and live only once the address is set
+
+Staking asks for an approval of exactly the amount being staked, not an unlimited one, at the cost of a second wallet prompt on later stakes. The Stake page reads `STAKING_ADDRESS` from `src/constants.js` (an environment variable can override it for previews and tests); while it is empty the page says staking opens soon. This lets the page ship before the contract is deployed, and switches on with one value.
 

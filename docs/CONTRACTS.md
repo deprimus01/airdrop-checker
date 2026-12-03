@@ -98,3 +98,10 @@ The images folder does not contain a badge image. The badge image file was named
 2. Update this file and `README.md`.
 3. If a Merkle list changed, regenerate the tree (`npm run merkle` or `npm run merkle:nft`), deploy a new contract with the new root, and fund it if it is an airdrop.
 4. Test with a fresh wallet state: connect, mint or claim, refresh, confirm the state persists.
+
+## Planned
+
+| Contract | Status |
+|----------|--------|
+| PrimusStaking (staking pool, sPRM voting receipt) | Written and tested, not deployed. See `PHASE6_DESIGN.md` |
+

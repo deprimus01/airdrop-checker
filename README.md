@@ -97,7 +97,7 @@ Two ERC-721 contracts build on the same Merkle-proof pattern as the airdrop.
 
 ## Airdrop Registration (Supabase)
 
-Wallets can register for the next airdrop round during a window (round 1: 25 Nov to 25 Dec 2026, 5,000 PRM per wallet, capped at 100 wallets).
+Wallets can register for the next airdrop round during a window (round 1: 25 Nov to 10 Dec 2026, 5,000 PRM per wallet, capped at 100 wallets).
 
 1. The app asks the wallet to sign a short message. It costs no gas, so registration works with zero ETH.
 2. An Edge Function rebuilds the message, verifies that the signature comes from that wallet, rejects stale signatures (older than 10 minutes), and calls a database function.
@@ -145,6 +145,7 @@ The round close tools (`npm run round:export`) read `SUPABASE_URL` and `SUPABASE
 | `npm run merkle:nft`                        | Build the NFT allowlist Merkle root and proofs                |
 | `npm run test:functions`                    | Run the Edge Function tests (uses Deno)                       |
 | `npm run test:scripts`                      | Run the round Merkle tree and formatting tests                |
+| `npm run staking:check -- <address>`        | Check a deployed PrimusStaking contract before using it       |
 | `npm run test:render`                       | Draw every page in every wallet state and check nothing throws |
 | `npm run round:export -- --round 1`         | Round close: build the tree (dry run; add `--write` to store proofs). Needs `.env.admin` |
 | `npm run round:check -- <address> [root]`   | Check a deployed MerkleAirdrop before funding it               |
@@ -191,7 +192,10 @@ contracts/
 ├── PrimusToken.sol             ERC-20 token
 ├── MerkleAirdrop.sol           Merkle-proof airdrop and claim
 ├── PrimusNFT.sol               Allowlist NFT mint (ERC-721)
-└── PrimusBadge.sol             Soulbound claim badge (ERC-721)
+├── PrimusBadge.sol             Soulbound claim badge (ERC-721)
+├── PrimusStaking.sol           Staking pool with rewards and the sPRM voting receipt (not deployed yet)
+└── mocks/                      Test helpers (not deployed)
+contracts-dev/                  Hardhat tests for the contracts: cd contracts-dev && npm install && npm test
 docs/                           Project status, plan, architecture, contracts, decisions, troubleshooting
 supabase/
 ├── migrations/                 Registration tables, security rules, register_wallet function
@@ -219,14 +223,16 @@ src/
 ├── nftAllowlist.json           Optional: NFT allowlist (falls back to allowlist.json)
 ├── nftMerkle.json              Generated: NFT root and per-address proofs
 ├── hooks/
-│   ├── useRoute.js             Hash routing (#/home, #/claim, #/collect, #/trade, #/activity)
+│   ├── useRoute.js             Hash routing (#/home, #/claim, #/collect, #/trade, #/stake, #/activity)
 │   ├── usePoolPrice.js         Live PRM price, refreshed every 20 seconds
-│   └── usePoolStats.js         Pool numbers from the chain plus swap activity
+│   ├── usePoolStats.js         Pool numbers from the chain plus swap activity
+│   └── useStaking.js           Pool and wallet staking data, and the ticking pending reward
 ├── pages/
 │   ├── HomePage.jsx            Landing before connecting, balance and status after
 │   ├── ClaimPage.jsx           Launch airdrop, round airdrops, registration
 │   ├── CollectPage.jsx         Genesis NFT and claimer badge
 │   ├── TradePage.jsx           Price, chart, pool stats, swaps, add token
+│   ├── StakePage.jsx           Stake PRM, rewards, voting power (opens once STAKING_ADDRESS is set)
 │   └── ActivityPage.jsx        Wallet activity
 ├── components/
 │   ├── Layout.jsx              Top bar and navigation (desktop), bottom tab bar (phone), wallet menu
@@ -241,6 +247,8 @@ src/
 │   ├── PriceHero.jsx           Trade page: price, change, chart, swap button
 │   ├── PriceChart.jsx          SVG area chart with hover and touch tooltip
 │   ├── PoolStats.jsx           Fee, liquidity, volume and swap counts
+│   ├── StakePanel.jsx          Your position and the stake, unstake and claim form
+│   ├── StakePoolCard.jsx       Pool totals, reward rate and how staking works
 │   ├── RecentSwaps.jsx         Latest swaps of the pool
 │   ├── HistoryCard.jsx         PRM, NFT and badge activity grouped by day
 │   ├── AddTokenButton.jsx      Add PRM to the wallet, with a manual fallback

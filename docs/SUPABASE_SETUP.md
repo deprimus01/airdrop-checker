@@ -52,7 +52,7 @@ Notes:
 
 ## Verify in the dashboard
 
-- Table Editor shows `rounds` with one row (Round 1: opens 2026-11-25 00:00 UTC, closes 2026-12-25 23:59:59 UTC, amount 5000, max_registrations 100, status open) and an empty `registrations` table.
+- Table Editor shows `rounds` with one row (Round 1: opens 2026-11-25 00:00 UTC, closes 2026-12-10 23:59:59 UTC, amount 5000, max_registrations 100, status open) and an empty `registrations` table.
 - The home page "Last migration" card no longer says "No migrations".
 - Edge Functions lists `register` and `registration-info`.
 

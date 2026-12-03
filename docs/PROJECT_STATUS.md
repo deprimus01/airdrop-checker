@@ -18,7 +18,7 @@ The Primus dApp is a testnet portfolio project. A wallet can check airdrop eligi
 | 2 | PRM ERC-20, Merkle tree, MerkleAirdrop contract, claim from the app | Done |
 | 2.5 | Uniswap v4 ETH/PRM pool, live price card | Done |
 | 3 | PrimusNFT allowlist mint and soulbound PrimusBadge | Done, working in the app |
-| 4 | Airdrop registration (Supabase) | Done and live. Round 1 is open until 25 Dec 2026 |
+| 4 | Airdrop registration (Supabase) | Done and live. Round 1 is open until 10 Dec 2026 |
 | 4.5 | Round close pipeline (export script, `round_proofs`, `round-claim` function, round claim card) | Built and rehearsed end to end on Sepolia. The real run happens after Round 1 closes |
 | 5 | Dashboard, swap page, pool stats, transaction history | Built, waiting for a test on a real machine: dashboard (5.1, tested), swap link (5.2), pool stats (5.3), wallet history (5.4). See the Phase 5 test checklist below |
 | 6 | Staking and governance | Planned |
@@ -35,7 +35,7 @@ Everything is deployed and tested on the live site:
 - Tested with test wallets: register, persisted state after refresh, and rejecting the signature.
 - Everything is committed and pushed (commit `8d83858` and earlier).
 
-Round 1: opens 25 Nov 2026 00:00 UTC, closes 25 Dec 2026 23:59:59 UTC, 5,000 PRM per wallet, cap 100. Some registrations were made with test wallets. Decide before the round ends whether to keep or delete them in the `registrations` table.
+Round 1: opens 25 Nov 2026 00:00 UTC, closes 10 Dec 2026 23:59:59 UTC, 5,000 PRM per wallet, cap 100. Some registrations were made with test wallets. Decide before the round ends whether to keep or delete them in the `registrations` table.
 
 Optional checks not yet done: the cap and closed states (set `max_registrations` to the current count, or `status` to `closed`, in the Table Editor, then restore the values).
 
@@ -77,6 +77,11 @@ Five pages behind a top navigation (desktop) and a bottom tab bar (phone): Home,
 
 Checked: lint (0 errors), production build, `npm run test:render` (draws all 5 pages in 4 wallet states, with and without the history service, plus the chart and the whole app). Not checked: how it looks and behaves in a real browser, on a phone, with a real wallet. See the checklist in the handoff message and fix visual problems page by page.
 
+## Phase 6 (in progress, started 2 Dec 2026)
+
+- **6a staking:** `PrimusStaking` is written and has 25 passing tests (including the app's ABI and reward maths checked against the contract). The Stake page is built and shows "opens soon" until the contract is deployed and `STAKING_ADDRESS` is set. Design and deploy steps: `PHASE6_DESIGN.md`.
+- **6b governance:** designed, not started.
+
 ## What has been verified and what has not
 
 Verified in a sandbox: the migration on a real Postgres engine (window, duplicates, cap, closed and draft rounds, privileges), 12 unit tests of the function logic, the real browser code end to end against the real handlers with a fake wallet, production build, lint (0 errors, 6 warnings of a known harmless kind).
@@ -93,7 +98,7 @@ Confirmed on the real Supabase project: the migration applies, both functions de
 
 ## What comes next
 
-1. When Round 1 closes (25 Dec 2026 23:59:59 UTC): run the real export, deploy and check a new `MerkleAirdrop`, fund it, and mark the round live. The step-by-step runbook is in `SUPABASE_SETUP.md`, section "After the window closes".
+1. When Round 1 closes (10 Dec 2026 23:59:59 UTC): run the real export, deploy and check a new `MerkleAirdrop`, fund it, and mark the round live. The step-by-step runbook is in `SUPABASE_SETUP.md`, section "After the window closes".
 2. Polish: save the PRM logo as `public/prm-logo.png` and add an "Add PRM to MetaMask" button using `wallet_watchAsset`. Record a demo. Consider a custom domain and a false-positive report to MetaMask support (MetaMask warns on the free vercel.app domain).
 3. Phases 5 and 6 as in `PLAN.md`. Note that PRM is a plain ERC-20 without voting support, so governance needs a design decision.
 

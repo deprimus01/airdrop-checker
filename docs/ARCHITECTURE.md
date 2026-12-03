@@ -16,7 +16,7 @@ Frontend stack: React 19, Vite, ethers v6, lucide-react. Dark theme, plain CSS i
 
 ## Frontend layout
 
-`src/App.jsx` owns the wallet state (account, chain id, connect, switch account, disconnect, network switch) and the launch claim flow. It reads the route from the URL hash and renders one of five pages inside `Layout`: Home (`#/home`), Claim (`#/claim`), Collect (`#/collect`), Trade (`#/trade`) and Activity (`#/activity`). Hash links need no server rewrite rules, so they work on Vercel as they are. Pages that need a wallet are wrapped in `RequireWallet`, which shows the one next step (install, connect or switch network). The Trade page is public.
+`src/App.jsx` owns the wallet state (account, chain id, connect, switch account, disconnect, network switch) and the launch claim flow. It reads the route from the URL hash and renders one of six pages inside `Layout`: Home (`#/home`), Claim (`#/claim`), Collect (`#/collect`), Trade (`#/trade`), Stake (`#/stake`) and Activity (`#/activity`). Hash links need no server rewrite rules, so they work on Vercel as they are. Pages that need a wallet are wrapped in `RequireWallet`, which shows the one next step (install, connect or switch network). The Trade page is public.
 
 `Layout` is the top bar with navigation on desktop (900 px and wider) and a bottom tab bar on phones. All styling lives in `src/index.css`: design tokens first (colours, radii, fonts), then layout, then components. Fonts (Inter, Space Grotesk, JetBrains Mono) are self-hosted through `@fontsource-variable` packages.
 

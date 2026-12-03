@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { flushSync } from "react-dom";
 
-// The five pages of the app. Hash links (#/claim) need no server setup and
+// The six pages of the app. Hash links (#/claim) need no server setup and
 // work the same on Vercel, locally and in any browser.
-export const ROUTES = ["home", "claim", "collect", "trade", "activity"];
+export const ROUTES = ["home", "claim", "collect", "trade", "stake", "activity"];
 
 function parse() {
   const match = window.location.hash.match(/^#\/([a-z]+)/);

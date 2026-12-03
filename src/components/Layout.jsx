@@ -6,6 +6,7 @@ import {
   Gift,
   Sparkles,
   TrendingUp,
+  Coins,
   History,
   Wallet,
   ChevronDown,
@@ -31,6 +32,7 @@ const NAV = [
   { id: "claim", label: "Claim", icon: Gift },
   { id: "collect", label: "Collect", icon: Sparkles },
   { id: "trade", label: "Trade", icon: TrendingUp },
+  { id: "stake", label: "Stake", icon: Coins },
   { id: "activity", label: "Activity", icon: History },
 ];
 

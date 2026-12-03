@@ -44,7 +44,7 @@ Working plan for everything after Phase 3. It records what is already built, the
 | Registration cap | 100 wallets (500,000 PRM in total), enforced by the server |
 | Edge Function deployment | Supabase CLI, with the functions kept in the repo under `supabase/functions/` |
 | Wallet balance requirement | None. Registration must work with zero Sepolia ETH |
-| Registration window | Opens 25 Nov 2026, closes 25 Dec 2026. Stored in the database (in UTC) so it can be edited later |
+| Registration window | Opens 25 Nov 2026, closes 10 Dec 2026. Stored in the database (in UTC) so it can be edited later |
 | Proof of wallet ownership | Sign a message (no gas), verified on the server |
 | NFTs | PrimusNFT is transferable, PrimusBadge is soulbound |
 | UI style | Lucide icons only, no emojis, dark theme as it is now |
@@ -289,7 +289,7 @@ Decide when this phase starts. Option 3 reuses the signature pattern from Phase 
 
 | # | Question | Status |
 |---|----------|--------|
-| 1 | Registration dates | Decided: opens 25 Nov 2026, closes 25 Dec 2026. Assumed UTC (open at 00:00 UTC on 25 Nov, close at 23:59 UTC on 25 Dec). Change the times in the table any time |
+| 1 | Registration dates | Decided: opens 25 Nov 2026, closes 10 Dec 2026. Assumed UTC (open at 00:00 UTC on 25 Nov, close at 23:59 UTC on 10 Dec). Change the times in the table any time |
 | 2 | Amount per wallet | Decided: 5,000 PRM (changed from 10,000) |
 | 3 | Edge Function deployment | Decided: Supabase CLI (comparison kept in the notes below) |
 | 4 | Registration cap | Decided: 100 wallets, which is 500,000 PRM. PRM has a fixed supply (about 1,000,000 minted, no mint function), so the cap protects the funding |

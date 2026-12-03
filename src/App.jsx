@@ -16,6 +16,7 @@ import HomePage from "./pages/HomePage";
 const ClaimPage = lazy(() => import("./pages/ClaimPage"));
 const CollectPage = lazy(() => import("./pages/CollectPage"));
 const TradePage = lazy(() => import("./pages/TradePage"));
+const StakePage = lazy(() => import("./pages/StakePage"));
 const ActivityPage = lazy(() => import("./pages/ActivityPage"));
 
 const DISCONNECT_KEY = "manuallyDisconnected";
@@ -346,6 +347,7 @@ export default function App() {
       {route === "claim" && <ClaimPage wallet={wallet} claim={claim} />}
       {route === "collect" && <CollectPage wallet={wallet} claim={claim} />}
       {route === "trade" && <TradePage wallet={wallet} />}
+      {route === "stake" && <StakePage wallet={wallet} />}
       {route === "activity" && <ActivityPage wallet={wallet} />}
       </Suspense>
     </Layout>

@@ -91,3 +91,13 @@ Problems already hit during the build, with the cause and the fix.
 | Page is blank with a dark background and no message | The error happened before the app could draw | A "Startup error: ..." line should show. If not, check the browser console |
 | `npm run test:render` fails | A page threw while drawing, or key text is missing for a wallet state | The message names the page and state |
 
+## Staking
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| Stake page says "Staking opens soon" | `STAKING_ADDRESS` in `src/constants.js` is empty | Deploy the contract, run `npm run staking:check`, set the address, redeploy the app |
+| "The approval did not show up for this account" | The wallet recorded the approval for a different address than the one that stakes (some wallets forward transactions) | Try again. If it repeats, turn off added protection for this site and approve again |
+| Staking asks for two wallet confirmations | The first approves exactly the amount, the second stakes it | Expected. A later stake of a smaller amount needs no approval |
+| Pending rewards stay at zero | No reward period is running, or nobody funded it | The owner funds rewards with `notifyRewardAmount`. See `PHASE6_DESIGN.md` |
+| "The staking contract did not accept this wallet" | The call was not made by the account or by a transaction the account started | Use the account itself in the wallet. This protects against strangers acting for you |
+
