@@ -6,13 +6,18 @@ import { historyEnabled } from "../utils/chainHistory";
 export default function ActivityPage({ wallet }) {
   return (
     <>
-      <PageHeader title="Activity" subtitle="Your recent PRM, NFT and badge activity" />
+      <PageHeader
+        title="Activity"
+        subtitle="Your recent PRM, NFT and badge activity"
+      />
       <RequireWallet
         wallet={wallet}
         what="see your activity"
         preview={
           <Card title="Recent activity" icon={History}>
-            <p className="nft-note">Your PRM, NFT and badge activity will appear here.</p>
+            <p className="nft-note">
+              Your PRM, NFT and badge activity will appear here.
+            </p>
           </Card>
         }
       >
