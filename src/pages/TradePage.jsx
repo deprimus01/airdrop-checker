@@ -11,11 +11,16 @@ import AddTokenButton from "../components/AddTokenButton";
 export default function TradePage({ wallet }) {
   const priceState = usePoolPrice();
   const stats = usePoolStats();
-  const canAdd = Boolean(wallet.hasWallet && wallet.account && wallet.onSepolia);
+  const canAdd = Boolean(
+    wallet.hasWallet && wallet.account && wallet.onSepolia,
+  );
 
   return (
     <>
-      <PageHeader title="Trade" subtitle="PRM / ETH on Uniswap v4, Sepolia test network" />
+      <PageHeader
+        title="Trade"
+        subtitle="PRM / ETH on Uniswap v4, Sepolia test network"
+      />
       <div className="grid-main">
         <div className="stack">
           <PriceHero priceState={priceState} stats={stats} />
