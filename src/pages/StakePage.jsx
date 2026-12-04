@@ -22,7 +22,10 @@ function StakeLive({ wallet }) {
 export default function StakePage({ wallet }) {
   return (
     <>
-      <PageHeader title="Stake" subtitle="Stake PRM to earn rewards and get voting power" />
+      <PageHeader
+        title="Stake"
+        subtitle="Stake PRM to earn rewards and get voting power"
+      />
       {stakingEnabled ? (
         <StakeLive wallet={wallet} />
       ) : (
