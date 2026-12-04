@@ -4,7 +4,11 @@ import RoundClaimCard from "../components/RoundClaimCard";
 import RegistrationCard from "../components/RegistrationCard";
 
 function subtitleFor(wallet, claim) {
-  const ready = wallet.account && wallet.onSepolia && claim.status === "done" && claim.result;
+  const ready =
+    wallet.account &&
+    wallet.onSepolia &&
+    claim.status === "done" &&
+    claim.result;
   if (ready && claim.result.eligible) {
     return claim.claimed
       ? "Launch airdrop claimed"
