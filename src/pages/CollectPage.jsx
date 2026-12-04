@@ -11,7 +11,9 @@ const PREVIEW = (
       <p className="nft-note">Free mint for allowlisted wallets.</p>
     </Card>
     <Card title="Airdrop Claimer Badge" icon={BadgeCheck}>
-      <p className="nft-note">A soulbound badge for wallets that claimed PRM.</p>
+      <p className="nft-note">
+        A soulbound badge for wallets that claimed PRM.
+      </p>
     </Card>
   </div>
 );
@@ -32,7 +34,11 @@ export default function CollectPage({ wallet, claim }) {
             : "Mint your Genesis NFT and the claimer badge"
         }
       />
-      <RequireWallet wallet={wallet} what="mint your collectibles" preview={PREVIEW}>
+      <RequireWallet
+        wallet={wallet}
+        what="mint your collectibles"
+        preview={PREVIEW}
+      >
         <div className="grid-2">
           <NftSection account={wallet.account} onState={setNftMinted} />
           <BadgeSection
